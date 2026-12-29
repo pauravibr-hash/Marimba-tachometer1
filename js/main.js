@@ -98,6 +98,26 @@
   const chkParallax = document.getElementById('chk-parallax');
   const chkEyes = document.getElementById('chk-eyes');
 
+  const envSelect = document.getElementById('env-select');
+  const hudKicker = document.querySelector('.hud-kicker');
+  const hudSub = document.querySelector('.hud-sub');
+
+  if (envSelect) {
+    envSelect.addEventListener('change', () => {
+      const val = envSelect.value;
+      scene.setEnvironment(val);
+      if (hudKicker && hudSub) {
+        if (val === 'clockwork') {
+          hudKicker.textContent = 'STAGE 02';
+          hudSub.textContent = 'The Submerged Clockwork Foundry';
+        } else {
+          hudKicker.textContent = 'STAGE 01';
+          hudSub.textContent = 'The Ossuary Amphitheater';
+        }
+      }
+    });
+  }
+
   if (toggleBtn && panel) {
     toggleBtn.addEventListener('click', () => {
       const willOpen = panel.hidden;

@@ -53,6 +53,16 @@
 
       <div class="env-panel" id="env-panel" hidden>
         <div class="control-row">
+          <label for="env-select">
+            <span>Environment</span>
+          </label>
+          <select id="env-select" class="stage-btn">
+            <option value="ossuary">01 · Ossuary Amphitheater</option>
+            <option value="clockwork">02 · Clockwork Foundry</option>
+          </select>
+        </div>
+
+        <div class="control-row">
           <label for="tension-slider">
             <span>Dread / RPM</span>
             <output id="tension-value">28%</output>
@@ -131,6 +141,7 @@
   <script src="js/utils.js"></script>
   <script src="js/background.js"></script>
   <script src="js/amphitheater.js"></script>
+  <script src="js/foundry.js"></script>
   <script src="js/particles.js"></script>
   <script src="js/scene.js"></script>
   <script src="js/tachometer.js"></script>

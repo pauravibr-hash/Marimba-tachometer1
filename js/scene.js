@@ -20,6 +20,8 @@
 
       this.background = new HS.HorrorBackground();
       this.amphitheater = new HS.HorrorAmphitheater();
+      this.foundry = HS.ClockworkFoundry ? new HS.ClockworkFoundry() : null;
+      this.environment = 'ossuary'; // 'ossuary' | 'clockwork'
       this.particles = new HS.AtmosphereParticles();
 
       this.rafId = null;
@@ -81,9 +83,21 @@
 
       this.background.resize(w, h);
       this.amphitheater.resize(w, h);
+      if (this.foundry) this.foundry.resize(w, h);
       this.particles.resize(w, h, this.ctx);
     }
 
+    setEnvironment(name) {
+      if (name === 'clockwork' && this.foundry) {
+        this.environment = 'clockwork';
+      } else {
+        this.environment = 'ossuary';
+      }
+    }
+
+    getActiveStage() {
+      return this.environment === 'clockwork' && this.foundry ? this.foundry : this.amphitheater;
+    }
     setPointer(normX, normY) {
       this.pointerX = clamp(normX, -1, 1);
       this.pointerY = clamp(normY, -1, 1);
@@ -114,11 +128,11 @@
 
     triggerStrike(intensity = 0.85) {
       const power = clamp(intensity, 0.2, 1.5);
-      this.amphitheater.triggerStrike(power);
+      this.getActiveStage().triggerStrike(power);
       this.shakeMag = Math.max(this.shakeMag, 5.2 * power);
 
-      // Burst sparks from foreground braziers when percussion hits hard
-      for (const b of this.amphitheater.getBrazierPositions()) {
+      // Burst sparks from foreground braziers/vents when percussion hits hard
+      for (const b of this.getActiveStage().getBrazierPositions()) {
         this.particles.spawnEmberBurst(b.x, b.y - 14 * b.scale, Math.round(7 * power));
       }
     }
@@ -148,7 +162,7 @@
     }
 
     getStageMetrics() {
-      return this.amphitheater.getStageCenter();
+      return this.getActiveStage().getStageCenter();
     }
 
     loop(now) {
@@ -182,18 +196,23 @@
         this.triggerLightning();
       }
 
-      this.background.update(dt, this.elapsed, this.tension);
-      this.amphitheater.update(dt, this.elapsed, this.tension);
+      if (this.environment === 'clockwork' && this.foundry) {
+        this.foundry.update(dt, this.elapsed, this.tension);
+      } else {
+        this.background.update(dt, this.elapsed, this.tension);
+        this.amphitheater.update(dt, this.elapsed, this.tension);
+      }
+      const activeStage = this.getActiveStage();
       this.particles.update(
         dt,
         this.elapsed,
         this.tension,
-        this.amphitheater.getBrazierPositions(),
-        this.amphitheater.getSconcePositions()
+        activeStage.getBrazierPositions(),
+        activeStage.getSconcePositions()
       );
 
       if (this.stageUpdateCallback) {
-        this.stageUpdateCallback(dt, this.amphitheater.getStageCenter(), this.elapsed, this.tension);
+        this.stageUpdateCallback(dt, activeStage.getStageCenter(), this.elapsed, this.tension);
       }
     }
 
@@ -205,20 +224,26 @@
       ctx.save();
       ctx.translate(shakeX, shakeY);
 
-      // 1. Stormy Horror Sky, Eclipsed Blood Moon, Lightning, Cathedral Ridge
-      this.background.render(ctx, this.elapsed, this.camX, this.camY, this.tension, this.lightningFlash);
+      const activeStage = this.getActiveStage();
 
-      // 2. Ruined Gothic Amphitheater Bowl, Spectral Crowd, Percussion Wings, Rosewood Stage
-      this.amphitheater.renderMid(ctx, this.elapsed, this.camX, this.camY, this.tension, this.lightningFlash);
+      // 1. Environment Background
+      if (this.environment === 'clockwork' && this.foundry) {
+        this.foundry.renderBackground(ctx, this.elapsed, this.camX, this.camY, this.tension, this.lightningFlash);
+      } else {
+        this.background.render(ctx, this.elapsed, this.camX, this.camY, this.tension, this.lightningFlash);
+      }
 
-      // 3. Hook for Marimba & Player entities locked 1:1 to the rosewood stage plane
+      // 2. Environment Mid Architecture
+      activeStage.renderMid(ctx, this.elapsed, this.camX, this.camY, this.tension, this.lightningFlash);
+
+      // 3. Hook for Tachometer & Player entities locked 1:1 to the stage plane
       if (this.stageOverlayCallback) {
         const offset = this.getStageTransform();
         ctx.save();
         ctx.translate(offset.x, offset.y);
         this.stageOverlayCallback(
           ctx,
-          this.amphitheater.getStageCenter(),
+          activeStage.getStageCenter(),
           this.elapsed,
           this.tension,
           this.lightningFlash
@@ -232,8 +257,8 @@
       // 5. Volumetric moonbeams / dusty spotlight shafts
       this.particles.renderLightShafts(ctx, this.elapsed, this.camX, this.camY, this.tension, this.lightningFlash);
 
-      // 6. Foreground stone columns, tattered curtains, iron chains & roaring braziers
-      this.amphitheater.renderForeground(ctx, this.elapsed, this.camX, this.camY, this.tension);
+      // 6. Foreground columns/girders & braziers
+      activeStage.renderForeground(ctx, this.elapsed, this.camX, this.camY, this.tension);
 
       // 7. Floating ash motes & glowing ember sparks
       this.particles.renderDustAndEmbers(ctx, this.elapsed, this.camX, this.camY, this.tension);
