@@ -270,8 +270,11 @@
         this.ebbCurrent = this.direction * floodWave * currentResponse + acousticRipple;
 
         const floodTorque = 195 * floodWave * currentResponse * dt;
-        a.rpm = clamp(a.rpm + floodTorque, 0, this.maxRpm);
-        b.rpm = clamp(b.rpm + floodTorque * 1.1, 0, this.maxRpm);
+        for (let i = 0; i < this.nodes.length; i++) {
+          const node = this.nodes[i];
+          const networkFactor = 0.72 + (i % 3) * 0.14;
+          node.rpm = clamp(node.rpm + floodTorque * networkFactor, 0, this.maxRpm);
+        }
       } else if (this.ebbStrength > 0.01) {
         const wave = Math.sin(elapsed * 0.45) * 0.7 + Math.sin(elapsed * 0.19) * 0.3;
         this.ebbCurrent = clamp(wave * this.ebbStrength * currentResponse + acousticRipple, -1, 1);
@@ -279,8 +282,11 @@
 
         // Ebb current pushes/pulls flywheel RPM (amplified by rising pressure)
         const ebbForce = this.ebbCurrent * (110 + this.pressure * 75) * dt;
-        a.rpm = clamp(a.rpm + ebbForce, 0, this.maxRpm);
-        b.rpm = clamp(b.rpm + ebbForce * 0.85, 0, this.maxRpm);
+        for (let i = 0; i < this.nodes.length; i++) {
+          const node = this.nodes[i];
+          const networkFactor = 0.72 + (i % 3) * 0.14;
+          node.rpm = clamp(node.rpm + ebbForce * networkFactor, 0, this.maxRpm);
+        }
 
         // Look ahead 1.8s to warn before tide reversal
         const futureWave = Math.sin((elapsed + 1.8) * 0.45) * 0.7 + Math.sin((elapsed + 1.8) * 0.19) * 0.3;

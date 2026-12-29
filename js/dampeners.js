@@ -93,9 +93,11 @@
         // Apply the combined active-zone drag once per frame, rather than once
         // per pylon, so overlapping dampeners remain stable.
         const drag = 38 * interferenceLevel * dt;
-        const state = this.tachometer.getState();
-        this.tachometer.setNodeTargetRpm(0, Math.max(0, state.nodeA - drag));
-        this.tachometer.setNodeTargetRpm(1, Math.max(0, state.nodeB - drag));
+        for (let i = 0; i < this.tachometer.nodes.length; i++) {
+          const node = this.tachometer.nodes[i];
+          node.rpm = Math.max(0, node.rpm - drag);
+          node.targetRpm = node.rpm;
+        }
       }
     }
 

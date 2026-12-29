@@ -34,6 +34,22 @@
       light: document.getElementById('node-b-light'),
       text: document.getElementById('node-b-alert'),
     },
+    {
+      light: document.getElementById('node-c-light'),
+      text: document.getElementById('node-c-alert'),
+    },
+    {
+      light: document.getElementById('node-d-light'),
+      text: document.getElementById('node-d-alert'),
+    },
+    {
+      light: document.getElementById('node-e-light'),
+      text: document.getElementById('node-e-alert'),
+    },
+    {
+      light: document.getElementById('node-f-light'),
+      text: document.getElementById('node-f-alert'),
+    },
   ];
   const outcomeModal = document.getElementById('outcome-modal');
   const outcomeKicker = document.getElementById('outcome-kicker');
