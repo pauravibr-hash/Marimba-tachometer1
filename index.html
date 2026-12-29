@@ -17,6 +17,33 @@
       <span class="hud-sub">The Ossuary Amphitheater</span>
     </div>
 
+    <!-- Top-center Level Objective & Redline Warning HUD -->
+    <div class="objective-hud" id="objective-hud">
+      <div class="obj-header">
+        <span class="obj-label">SAFE BAND: 450–750 RPM</span>
+        <span class="obj-timer" id="obj-timer">0.0s / 12.0s</span>
+      </div>
+      <div class="obj-bar-track">
+        <div class="obj-bar-fill" id="obj-harmony-fill"></div>
+      </div>
+      <div class="redline-alert" id="redline-alert" hidden>
+        <span class="redline-text">REDLINE OVERLOAD</span>
+        <div class="redline-track">
+          <div class="redline-fill" id="redline-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win / Lose Outcome Modal -->
+    <div class="outcome-modal" id="outcome-modal" hidden>
+      <div class="outcome-card">
+        <span class="outcome-kicker" id="outcome-kicker">STAGE 01</span>
+        <h2 class="outcome-title" id="outcome-title">Harmonic Equilibrium</h2>
+        <p class="outcome-desc" id="outcome-desc">Both flywheels held steady in the safe band.</p>
+        <button type="button" class="stage-btn outcome-btn" id="btn-retry">Play Again</button>
+      </div>
+    </div>
+
     <!-- Collapsible environment test controls for previewing tension/lighting -->
     <div class="env-controls" id="env-controls">
       <button type="button" class="env-toggle" id="env-toggle" aria-expanded="false" aria-controls="env-panel" title="Toggle environment controls (H)">
@@ -107,6 +134,7 @@
   <script src="js/particles.js"></script>
   <script src="js/scene.js"></script>
   <script src="js/tachometer.js"></script>
+  <script src="js/level.js"></script>
   <script src="js/player.js"></script>
   <script src="js/main.js"></script>
 </body>

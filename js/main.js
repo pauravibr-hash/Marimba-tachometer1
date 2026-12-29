@@ -6,11 +6,63 @@
 
   const scene = new window.HorrorStage.HorrorAmphitheaterScene(canvas);
   const tachometer = new window.HorrorStage.TachometerNetwork(scene);
+  const level = new window.HorrorStage.IntroLevelManager(tachometer, scene);
   const player = new window.HorrorStage.HollowMarimbist(scene);
+
+  const objHud = document.getElementById('objective-hud');
+  const objTimer = document.getElementById('obj-timer');
+  const objHarmonyFill = document.getElementById('obj-harmony-fill');
+  const redlineAlert = document.getElementById('redline-alert');
+  const redlineFill = document.getElementById('redline-fill');
+  const outcomeModal = document.getElementById('outcome-modal');
+  const outcomeKicker = document.getElementById('outcome-kicker');
+  const outcomeTitle = document.getElementById('outcome-title');
+  const outcomeDesc = document.getElementById('outcome-desc');
+  const retryBtn = document.getElementById('btn-retry');
+
+  function syncLevelHud() {
+    const ls = level.getState();
+    if (objTimer) objTimer.textContent = `${ls.harmonyTime.toFixed(1)}s / ${ls.targetHarmony.toFixed(1)}s`;
+    if (objHarmonyFill) objHarmonyFill.style.width = `${(ls.harmonyPct * 100).toFixed(1)}%`;
+    if (objHud) {
+      objHud.classList.toggle('in-safe', ls.inSafeBand);
+      objHud.classList.toggle('in-redline', ls.inRedline);
+    }
+    if (redlineAlert && redlineFill) {
+      redlineAlert.hidden = !ls.inRedline && ls.overload <= 0.02;
+      redlineFill.style.width = `${(ls.overload * 100).toFixed(1)}%`;
+    }
+    if (outcomeModal && ls.status !== 'playing' && outcomeModal.hidden) {
+      outcomeModal.hidden = false;
+      outcomeModal.classList.toggle('lost', ls.status === 'lost');
+      if (ls.status === 'won') {
+        if (outcomeKicker) outcomeKicker.textContent = 'STAGE 01 COMPLETE';
+        if (outcomeTitle) outcomeTitle.textContent = 'Harmonic Equilibrium';
+        if (outcomeDesc) outcomeDesc.textContent = `Both flywheels held steady in the safe band (${ls.elapsed.toFixed(1)}s total).`;
+        if (retryBtn) retryBtn.textContent = 'Play Again';
+      } else {
+        if (outcomeKicker) outcomeKicker.textContent = 'STAGE 01 FAILED';
+        if (outcomeTitle) outcomeTitle.textContent = 'Catastrophic Overload';
+        if (outcomeDesc) outcomeDesc.textContent = 'The coupled flywheels exceeded the 900 RPM redline for too long.';
+        if (retryBtn) retryBtn.textContent = 'Retry Stage';
+      }
+    }
+  }
+
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      level.reset();
+      player.reset();
+      if (outcomeModal) outcomeModal.hidden = true;
+      syncLevelHud();
+    });
+  }
 
   scene.onStageUpdate((dt, stage, elapsed, tension) => {
     tachometer.update(dt, stage);
+    level.update(dt);
     player.update(dt, stage, elapsed, tension);
+    syncLevelHud();
   });
 
   scene.onStageRender((ctx, stage, elapsed, tension, lightningFlash) => {
@@ -23,6 +75,7 @@
   // Expose public APIs so upcoming game mechanics (marimba bars, audio) can drive the stage
   window.MARIMBA_SCENE = scene;
   window.MARIMBA_TACHOMETER = tachometer;
+  window.MARIMBA_LEVEL = level;
   window.MARIMBA_PLAYER = player;
 
   // Pointer & touch subtle parallax tracking

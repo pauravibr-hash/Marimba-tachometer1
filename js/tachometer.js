@@ -305,6 +305,16 @@
       // Radial tachometer ticks (225 deg sweep from 135 deg to 405 deg)
       const startAng = Math.PI * 0.75;
       const endAng = Math.PI * 2.25;
+
+      // Safe speed objective arc (450 - 750 RPM)
+      const safeStart = lerp(startAng, endAng, 450 / this.maxRpm);
+      const safeEnd = lerp(startAng, endAng, 750 / this.maxRpm);
+      ctx.strokeStyle = 'rgba(98, 198, 134, 0.36)';
+      ctx.lineWidth = Math.max(4, r * 0.12);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.76, safeStart, safeEnd);
+      ctx.stroke();
+
       const tickCount = 16;
       for (let i = 0; i <= tickCount; i++) {
         const frac = i / tickCount;
