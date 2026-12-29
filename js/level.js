@@ -67,15 +67,19 @@
       if (this.status !== 'playing') return;
 
       this.elapsed += dt;
-      const state = this.tachometer.getState();
-      const a = state.nodeA;
-      const b = state.nodeB;
+      const nodes = this.tachometer.nodes;
+      let safeCount = 0;
+      let anyRedline = false;
 
-      this.inSafeBand =
-        a >= this.safeMin && a <= this.safeMax &&
-        b >= this.safeMin && b <= this.safeMax;
+      for (const n of nodes) {
+        if (n.rpm >= this.safeMin && n.rpm <= this.safeMax) safeCount++;
+        if (n.rpm > this.redlineRpm) anyRedline = true;
+      }
 
-      this.inRedline = a > this.redlineRpm || b > this.redlineRpm;
+      this.nodesInSafe = safeCount;
+      this.totalNodes = nodes.length;
+      this.inSafeBand = safeCount === nodes.length;
+      this.inRedline = anyRedline;
 
       if (this.inSafeBand) {
         this.harmonyTime = clamp(this.harmonyTime + dt, 0, this.targetHarmony);
@@ -124,6 +128,8 @@
         redlineRpm: this.redlineRpm,
         stageNumber: this.stageNumber,
         unlockedStage2: this.unlockedStage2,
+        nodesInSafe: this.nodesInSafe || 0,
+        totalNodes: this.totalNodes || 4,
         elapsed: this.elapsed,
       };
     }

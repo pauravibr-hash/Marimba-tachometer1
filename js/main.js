@@ -33,7 +33,7 @@
 
   function syncLevelHud() {
     const ls = level.getState();
-    if (objTimer) objTimer.textContent = `${ls.harmonyTime.toFixed(1)}s / ${ls.targetHarmony.toFixed(1)}s`;
+    if (objTimer) objTimer.textContent = `${ls.nodesInSafe}/${ls.totalNodes} NODES · ${ls.harmonyTime.toFixed(1)}s / ${ls.targetHarmony.toFixed(1)}s`;
     if (objHarmonyFill) objHarmonyFill.style.width = `${(ls.harmonyPct * 100).toFixed(1)}%`;
     if (objHud) {
       objHud.classList.toggle('in-safe', ls.inSafeBand);
