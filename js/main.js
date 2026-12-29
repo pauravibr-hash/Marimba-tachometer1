@@ -95,6 +95,7 @@
   const tensionValue = document.getElementById('tension-value');
   const lightningBtn = document.getElementById('btn-lightning');
   const pulseBtn = document.getElementById('btn-pulse');
+  const floodBtn = document.getElementById('btn-flood');
   const chkParallax = document.getElementById('chk-parallax');
   const chkEyes = document.getElementById('chk-eyes');
 
@@ -198,6 +199,13 @@
     });
   }
 
+  if (floodBtn) {
+    floodBtn.addEventListener('click', () => {
+      tachometer.triggerFlood(3.5);
+      scene.triggerStrike(0.9);
+    });
+  }
+
   // Forward stage clicks to the nearest tachometer node
   canvas.addEventListener('pointerdown', (e) => {
     if (e.target !== canvas) return;
@@ -218,6 +226,9 @@
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.code === 'KeyL') {
       scene.triggerLightning();
+    } else if (e.code === 'KeyF') {
+      tachometer.triggerFlood(3.5);
+      scene.triggerStrike(0.9);
     } else if (e.code === 'KeyH') {
       document.body.classList.toggle('hud-hidden');
     }

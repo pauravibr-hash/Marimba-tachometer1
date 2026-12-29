@@ -19,6 +19,8 @@
       this.ebbStrength = 0.55; // 0..1 strength of ebb currents
       this.ebbCurrent = 0; // -1..+1 current direction & intensity
       this.direction = 1; // +1 CW, -1 CCW
+      this.floodTimer = 0; // >0 when a flood current surge is active
+      this.floodDuration = 3.5;
       this.syncDread = true;
 
       this.nodes = [
@@ -79,6 +81,14 @@
       this.ebbStrength = clamp(value, 0, 1);
     }
 
+    triggerFlood(duration = 3.5) {
+      this.floodDuration = Math.max(0.5, duration);
+      this.floodTimer = this.floodDuration;
+      this.direction = -this.direction;
+      this.pulses.push({ from: 0, t: 0, speed: 2.1, power: 1.35 });
+      this.pulses.push({ from: 1, t: 0, speed: 2.1, power: 1.35 });
+    }
+
     setSyncDread(enabled) {
       this.syncDread = Boolean(enabled);
     }
@@ -92,6 +102,7 @@
         ebbStrength: this.ebbStrength,
         ebbCurrent: this.ebbCurrent,
         direction: this.direction,
+        floodActive: this.floodTimer > 0,
         combinedNorm: this.getCombinedNorm(),
       };
     }
@@ -144,8 +155,21 @@
       const a = this.nodes[0];
       const b = this.nodes[1];
 
-      // Update ebb current wave (-1..+1) influencing both direction and speed
-      if (this.ebbStrength > 0.01) {
+      // Update ebb / flood currents influencing direction and flywheel behaviour
+      if (this.floodTimer > 0) {
+        this.floodTimer = Math.max(0, this.floodTimer - dt);
+        const floodWave = Math.sin(elapsed * 9.5) * 0.25 + 0.75;
+        // Flood current reverses normal ebb direction and surges flywheel RPM with turbulence
+        const ebbDir = this.ebbStrength > 0.01
+          ? ((Math.sin(elapsed * 0.45) * 0.7 + Math.sin(elapsed * 0.19) * 0.3) >= -0.05 ? 1 : -1)
+          : 1;
+        this.direction = -ebbDir;
+        this.ebbCurrent = this.direction * floodWave;
+
+        const floodTorque = 195 * floodWave * dt;
+        a.rpm = clamp(a.rpm + floodTorque, 0, this.maxRpm);
+        b.rpm = clamp(b.rpm + floodTorque * 1.1, 0, this.maxRpm);
+      } else if (this.ebbStrength > 0.01) {
         const wave = Math.sin(elapsed * 0.45) * 0.7 + Math.sin(elapsed * 0.19) * 0.3;
         this.ebbCurrent = clamp(wave * this.ebbStrength, -1, 1);
         this.direction = this.ebbCurrent >= -0.05 ? 1 : -1;
@@ -264,8 +288,14 @@
         ctx.setLineDash([]);
       }
 
-      // Ebb current indicator label above conduit midpoint
-      if (this.ebbStrength > 0.01) {
+      // Ebb / Flood current indicator label above conduit midpoint
+      if (this.floodTimer > 0) {
+        const dirLabel = this.direction >= 0 ? 'FLOOD → CW' : 'FLOOD ← CCW';
+        ctx.fillStyle = '#6ce8ff';
+        ctx.font = '700 9.5px "Courier New", Courier, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${dirLabel} · SURGE (${this.floodTimer.toFixed(1)}s)`, cx, cy - 10);
+      } else if (this.ebbStrength > 0.01) {
         const dirLabel = this.direction >= 0 ? 'EBB → CW' : 'EBB ← CCW';
         ctx.fillStyle = this.direction >= 0 ? 'rgba(136, 216, 198, 0.78)' : 'rgba(232, 148, 112, 0.82)';
         ctx.font = '700 9px "Courier New", Courier, monospace';
