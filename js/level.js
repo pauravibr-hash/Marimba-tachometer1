@@ -24,6 +24,7 @@
 
       this.stageNumber = 1;
       this.unlockedStage2 = false;
+      this.completedGame = false;
       this.autoFloodTimer = 14.0;
 
       this.harmonyTime = 0;
@@ -50,7 +51,7 @@
     }
 
     configureStage(stageNum) {
-      this.stageNumber = stageNum === 2 ? 2 : 1;
+      this.stageNumber = clamp(Math.round(stageNum || 1), 1, 5);
       if (this.stageNumber === 2) {
         this.challengePhases = [
           { name: 'Coupled Calibration', safeMin: 500, safeMax: 720, duration: 6 },
@@ -60,6 +61,33 @@
         this.targetHarmony = this.challengePhases.reduce((sum, phase) => sum + phase.duration, 0);
         this.tachometer.setEbbStrength(0.8);
         this.autoFloodTimer = 14.0;
+      } else if (this.stageNumber === 3) {
+        this.challengePhases = [
+          { name: 'Network Synchronization', safeMin: 480, safeMax: 700, duration: 7 },
+          { name: 'Tidal Counter-Steering', safeMin: 520, safeMax: 680, duration: 8 },
+          { name: 'Dampener Evasion', safeMin: 550, safeMax: 660, duration: 8 },
+        ];
+        this.targetHarmony = 23;
+        this.tachometer.setEbbStrength(0.9);
+        this.autoFloodTimer = 11.0;
+      } else if (this.stageNumber === 4) {
+        this.challengePhases = [
+          { name: 'All-Node Balance', safeMin: 510, safeMax: 690, duration: 8 },
+          { name: 'Cross-Tide Response', safeMin: 540, safeMax: 670, duration: 9 },
+          { name: 'Acoustic Interference', safeMin: 560, safeMax: 650, duration: 9 },
+        ];
+        this.targetHarmony = 26;
+        this.tachometer.setEbbStrength(1);
+        this.autoFloodTimer = 9.0;
+      } else if (this.stageNumber === 5) {
+        this.challengePhases = [
+          { name: 'Final Coupling Trial', safeMin: 520, safeMax: 680, duration: 9 },
+          { name: 'Final Tide Trial', safeMin: 540, safeMax: 660, duration: 10 },
+          { name: 'Master Dampened Precision', safeMin: 570, safeMax: 640, duration: 11 },
+        ];
+        this.targetHarmony = 30;
+        this.tachometer.setEbbStrength(1);
+        this.autoFloodTimer = 7.5;
       } else {
         this.challengePhases = [
           { name: 'Network Calibration', safeMin: 450, safeMax: 750, duration: 12 },
@@ -86,6 +114,7 @@
       this.peakRpm = 0;
       this.safeSamples = 0;
       this.totalSamples = 0;
+      this.completedGame = false;
       const challenge = this.challengePhases[this.challengeIndex];
       this.challengeName = challenge.name;
       this.challengeDuration = challenge.duration;
@@ -93,8 +122,13 @@
       this.safeMax = challenge.safeMax;
       this.tachometer.setOperatingLimits(this.safeMax, this.redlineRpm);
 
-      this.tachometer.setNodeTargetRpm(0, 320);
-      this.tachometer.setNodeTargetRpm(1, 280);
+      const resetSpeeds = [320, 280, 300, 290, 210, 410];
+      this.tachometer.nodes.forEach((node, index) => {
+        node.rpm = resetSpeeds[index];
+        node.targetRpm = resetSpeeds[index];
+        node.needleRpm = resetSpeeds[index];
+        node.needleVel = 0;
+      });
     }
 
     update(dt) {
@@ -155,6 +189,9 @@
           if (this.stageNumber === 1) {
             this.unlockedStage2 = true;
           }
+          if (this.stageNumber === 5) {
+            this.completedGame = true;
+          }
           this.scene.triggerStrike(1.2);
           return;
         }
@@ -209,6 +246,7 @@
         challengeElapsed: this.challengeElapsed,
         challengeDuration: this.challengeDuration,
         challengeCount: this.challengePhases.length,
+        completedGame: Boolean(this.completedGame),
         safeTime: this.safeTime,
         outOfBandTime: this.outOfBandTime,
         redlineTime: this.redlineTime,

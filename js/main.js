@@ -64,9 +64,23 @@
   const resultGrade = document.getElementById('result-grade');
   const retryBtn = document.getElementById('btn-retry');
   const nextLevelBtn = document.getElementById('btn-next-level');
+  let previousStatus = 'playing';
+  let previousChallenge = 0;
+  let wasRedline = false;
 
   function syncLevelHud() {
     const ls = level.getState();
+    if (ls.challengeIndex !== previousChallenge && previousChallenge >= 0) {
+      audio.playPhaseChange();
+    }
+    previousChallenge = ls.challengeIndex;
+    if (ls.inRedline && !wasRedline) audio.playRedline();
+    wasRedline = ls.inRedline;
+    if (ls.status !== previousStatus) {
+      if (ls.status === 'won') audio.playCompletion(ls.stageNumber === 5);
+      if (ls.status === 'lost') audio.playGameOver();
+      previousStatus = ls.status;
+    }
     if (objSafeBand) {
       objSafeBand.textContent = `SAFE BAND: ${ls.safeMin}–${ls.safeMax} RPM`;
     }
@@ -111,6 +125,8 @@
         if (outcomeTitle) {
           outcomeTitle.textContent = ls.stageNumber === 2
             ? 'Final Amphitheater Conquered'
+            : ls.stageNumber === 5
+              ? 'The Complete Network Endures'
             : 'Harmonic Equilibrium';
         }
         if (outcomeDesc) {
@@ -118,13 +134,22 @@
             ? `All ${ls.totalNodes} mechanical nodes held steady within the safe band (${ls.elapsed.toFixed(1)}s total).`
             : 'The mechanical network did not remain within safe operating limits.';
         }
-        if (retryBtn) retryBtn.textContent = 'Play Again';
-        if (nextLevelBtn) nextLevelBtn.hidden = ls.stageNumber !== 1;
+        if (retryBtn) retryBtn.textContent = ls.stageNumber === 5 ? 'Play Again' : 'Replay Stage';
+        if (nextLevelBtn) {
+          nextLevelBtn.hidden = ls.stageNumber >= 5;
+          nextLevelBtn.textContent = `Next Level ${ls.stageNumber + 1} →`;
+        }
         if (envSelect && ls.unlockedStage2) {
           const opt2 = envSelect.querySelector('option[value="clockwork"]');
           if (opt2) {
             opt2.disabled = false;
             opt2.textContent = '02 · Grand Percussion Clockwork';
+          }
+        }
+        if (envSelect && ls.stageNumber >= 2) {
+          const stageOptions = envSelect.options;
+          for (let i = 2; i < stageOptions.length; i++) {
+            stageOptions[i].disabled = i > ls.stageNumber;
           }
         }
       } else {
@@ -156,6 +181,9 @@
       level.reset();
       dampeners.reset();
       player.reset();
+      previousStatus = 'playing';
+      previousChallenge = 0;
+      wasRedline = false;
       if (outcomeModal) outcomeModal.hidden = true;
       syncLevelHud();
     });
@@ -163,16 +191,31 @@
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener('click', () => {
-      scene.setEnvironment('clockwork');
-      level.configureStage(2);
+      const nextStage = Math.min(5, level.getState().stageNumber + 1);
+      scene.setEnvironment(nextStage === 1 || nextStage === 3 ? 'ossuary' : 'clockwork');
+      level.configureStage(nextStage);
       dampeners.reset();
       player.reset();
-      if (envSelect) envSelect.value = 'clockwork';
-      if (hudKicker) hudKicker.textContent = 'STAGE 02';
-      if (hudSub) hudSub.textContent = 'The Grand Percussion Clockwork';
+      previousStatus = 'playing';
+      previousChallenge = 0;
+      wasRedline = false;
+      if (envSelect) envSelect.value = nextStage === 1 || nextStage === 3 ? 'ossuary' : 'clockwork';
+      if (hudKicker) hudKicker.textContent = `STAGE 0${nextStage}`;
+      if (hudSub) hudSub.textContent = getStageName(nextStage);
       if (outcomeModal) outcomeModal.hidden = true;
       syncLevelHud();
     });
+  }
+
+  function getStageName(stageNumber) {
+    return [
+      '',
+      'The Ossuary Amphitheater',
+      'The Grand Percussion Clockwork',
+      'The Resonance Crypt',
+      'The Foundry Inferno',
+      'The Final Mechanical Cathedral',
+    ][stageNumber] || 'The Mechanical Network';
   }
 
   scene.onStageUpdate((dt, stage, elapsed, tension) => {
@@ -225,17 +268,24 @@
   if (envSelect) {
     envSelect.addEventListener('change', () => {
       const val = envSelect.value;
+      const selectedStage = clampSelectedStage(envSelect.selectedIndex + 1);
+      level.configureStage(selectedStage);
+      dampeners.reset();
+      player.reset();
+      previousStatus = 'playing';
+      previousChallenge = 0;
+      wasRedline = false;
       scene.setEnvironment(val);
       if (hudKicker && hudSub) {
-        if (val === 'clockwork') {
-          hudKicker.textContent = 'STAGE 02';
-          hudSub.textContent = 'The Grand Percussion Clockwork';
-        } else {
-          hudKicker.textContent = 'STAGE 01';
-          hudSub.textContent = 'The Ossuary Amphitheater';
-        }
+        hudKicker.textContent = `STAGE 0${selectedStage}`;
+        hudSub.textContent = getStageName(selectedStage);
       }
+      syncLevelHud();
     });
+  }
+
+  function clampSelectedStage(value) {
+    return Math.max(1, Math.min(5, value));
   }
 
   if (toggleBtn && panel) {
