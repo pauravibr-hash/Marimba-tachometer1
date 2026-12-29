@@ -73,7 +73,10 @@
         this.spawnDampener();
       }
 
-      this.tachometer.setInterferenceLevel(this.dampeners.length > 0 ? Math.min(1, this.dampeners.length * 0.6) : 0);
+      const interferenceLevel = this.dampeners.length > 0
+        ? Math.min(1, this.dampeners.length * 0.6)
+        : 0;
+      this.tachometer.setInterferenceLevel(interferenceLevel);
 
       for (let i = this.dampeners.length - 1; i >= 0; i--) {
         const d = this.dampeners[i];
@@ -81,14 +84,18 @@
         d.py = stage.y + d.ny * stage.ry;
         d.life -= dt;
 
-        // Interference zone drags down both coupled flywheels
-        const state = this.tachometer.getState();
-        this.tachometer.setNodeTargetRpm(0, Math.max(0, state.nodeA - 38 * dt));
-        this.tachometer.setNodeTargetRpm(1, Math.max(0, state.nodeB - 38 * dt));
-
         if (d.life <= 0) {
           this.dampeners.splice(i, 1);
         }
+      }
+
+      if (interferenceLevel > 0) {
+        // Apply the combined active-zone drag once per frame, rather than once
+        // per pylon, so overlapping dampeners remain stable.
+        const drag = 38 * interferenceLevel * dt;
+        const state = this.tachometer.getState();
+        this.tachometer.setNodeTargetRpm(0, Math.max(0, state.nodeA - drag));
+        this.tachometer.setNodeTargetRpm(1, Math.max(0, state.nodeB - drag));
       }
     }
 

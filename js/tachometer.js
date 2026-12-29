@@ -248,6 +248,8 @@
     update(dt, stage, elapsed = 0) {
       const a = this.nodes[0];
       const b = this.nodes[1];
+      const currentResponse = 1 - this.interferenceLevel * 0.65;
+      const acousticRipple = Math.sin(elapsed * 17) * this.interferenceLevel * 0.08;
 
       // Update ebb / flood currents influencing direction and flywheel behaviour
       if (this.floodTimer > 0) {
@@ -258,14 +260,14 @@
           ? ((Math.sin(elapsed * 0.45) * 0.7 + Math.sin(elapsed * 0.19) * 0.3) >= -0.05 ? 1 : -1)
           : 1;
         this.direction = -ebbDir;
-        this.ebbCurrent = this.direction * floodWave;
+        this.ebbCurrent = this.direction * floodWave * currentResponse + acousticRipple;
 
-        const floodTorque = 195 * floodWave * dt;
+        const floodTorque = 195 * floodWave * currentResponse * dt;
         a.rpm = clamp(a.rpm + floodTorque, 0, this.maxRpm);
         b.rpm = clamp(b.rpm + floodTorque * 1.1, 0, this.maxRpm);
       } else if (this.ebbStrength > 0.01) {
         const wave = Math.sin(elapsed * 0.45) * 0.7 + Math.sin(elapsed * 0.19) * 0.3;
-        this.ebbCurrent = clamp(wave * this.ebbStrength, -1, 1);
+        this.ebbCurrent = clamp(wave * this.ebbStrength * currentResponse + acousticRipple, -1, 1);
         this.direction = this.ebbCurrent >= -0.05 ? 1 : -1;
 
         // Ebb current pushes/pulls flywheel RPM (amplified by rising pressure)

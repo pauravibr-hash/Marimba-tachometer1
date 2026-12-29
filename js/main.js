@@ -72,6 +72,7 @@
   if (retryBtn) {
     retryBtn.addEventListener('click', () => {
       level.reset();
+      dampeners.reset();
       player.reset();
       if (outcomeModal) outcomeModal.hidden = true;
       syncLevelHud();
@@ -82,6 +83,7 @@
     nextLevelBtn.addEventListener('click', () => {
       scene.setEnvironment('clockwork');
       level.configureStage(2);
+      dampeners.reset();
       player.reset();
       if (envSelect) envSelect.value = 'clockwork';
       if (hudKicker) hudKicker.textContent = 'STAGE 02';
