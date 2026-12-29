@@ -33,9 +33,41 @@
           <input id="tension-slider" type="range" min="0" max="100" value="28" />
         </div>
 
+        <div class="control-row">
+          <label for="node-a-slider">
+            <span>Node A Speed</span>
+            <output id="node-a-value">320 RPM</output>
+          </label>
+          <input id="node-a-slider" type="range" min="0" max="1200" value="320" />
+        </div>
+
+        <div class="control-row">
+          <label for="node-b-slider">
+            <span>Node B Speed</span>
+            <output id="node-b-value">280 RPM</output>
+          </label>
+          <input id="node-b-slider" type="range" min="0" max="1200" value="280" />
+        </div>
+
+        <div class="control-row">
+          <label for="coupling-slider">
+            <span>Node Coupling</span>
+            <output id="coupling-value">65%</output>
+          </label>
+          <input id="coupling-slider" type="range" min="0" max="100" value="65" />
+        </div>
+
+        <div class="control-row">
+          <label for="decay-slider">
+            <span>RPM Decay</span>
+            <output id="decay-value">14%</output>
+          </label>
+          <input id="decay-slider" type="range" min="0" max="60" value="14" />
+        </div>
+
         <div class="control-row buttons-row">
           <button type="button" id="btn-lightning" class="stage-btn" title="Shortcut: L">Lightning</button>
-          <button type="button" id="btn-pulse" class="stage-btn" title="Shortcut: Space">Resonance</button>
+          <button type="button" id="btn-pulse" class="stage-btn" title="Surge both nodes">Surge Nodes</button>
         </div>
 
         <div class="control-row toggle-row">
@@ -74,6 +106,7 @@
   <script src="js/amphitheater.js"></script>
   <script src="js/particles.js"></script>
   <script src="js/scene.js"></script>
+  <script src="js/tachometer.js"></script>
   <script src="js/player.js"></script>
   <script src="js/main.js"></script>
 </body>
