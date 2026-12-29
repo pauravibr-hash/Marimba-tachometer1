@@ -266,6 +266,14 @@
     } else if (e.code === 'KeyF') {
       tachometer.triggerFlood(3.5);
       scene.triggerStrike(0.9);
+    } else if (e.code === 'Digit1') {
+      player.moveToStation(-0.44, 0.04);
+    } else if (e.code === 'Digit2') {
+      player.moveToStation(0.44, 0.04);
+    } else if (e.code === 'Tab') {
+      e.preventDefault();
+      const st = player.getState();
+      player.moveToStation(st.nx < 0 ? 0.44 : -0.44, 0.04);
     } else if (e.code === 'KeyH') {
       document.body.classList.toggle('hud-hidden');
     }

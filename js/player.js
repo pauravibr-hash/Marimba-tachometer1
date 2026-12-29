@@ -118,6 +118,17 @@
       this.smears.length = 0;
     }
 
+    moveToStation(nx, ny) {
+      const dx = nx - this.nx;
+      const dy = ny - this.ny;
+      const len = Math.hypot(dx, dy) || 1;
+      this.dashDirX = dx / len;
+      this.dashDirY = dy / len;
+      this.dashTimer = 0.18;
+      this.facing = dx >= 0 ? 1 : -1;
+      this.hatVel -= 3.5;
+    }
+
     getState() {
       return {
         nx: this.nx,
