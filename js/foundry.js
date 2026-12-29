@@ -24,6 +24,8 @@
       this.pendulumAngle = 0;
       this.pendulumFlash = 0;
       this.steamVents = [];
+      this.resonatorTowers = [];
+      this.chainAnchors = [];
     }
 
     computeMetrics(w, h) {
@@ -70,6 +72,14 @@
       this.steamVents = [
         { x: w * 0.08, y: h * 0.82, scale: 1 },
         { x: w * 0.92, y: h * 0.82, scale: 1 },
+      ];
+      this.resonatorTowers = [
+        { x: cx - w * 0.34, y: h * 0.63, h: h * 0.31, phase: 0 },
+        { x: cx + w * 0.34, y: h * 0.63, h: h * 0.31, phase: Math.PI },
+      ];
+      this.chainAnchors = [
+        { x: cx - w * 0.28, y: h * 0.17, length: h * 0.29 },
+        { x: cx + w * 0.28, y: h * 0.17, length: h * 0.29 },
       ];
     }
 
@@ -225,6 +235,24 @@
       ctx.beginPath();
       ctx.arc(mx, my, r * 3.2, 0, Math.PI * 2);
       ctx.fill();
+
+      // Dormant machinery "eyes" watch the player while tension rises.
+      const eyeAlpha = (0.08 + tension * 0.34) * (0.72 + 0.28 * Math.sin(time * 2.7));
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.fillStyle = rgba(238, 74, 66, eyeAlpha);
+      ctx.shadowColor = '#ff3f33';
+      ctx.shadowBlur = 14 + tension * 18;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.34, 0, r * 0.16, r * 0.055, -0.08, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.34, 0, r * 0.16, r * 0.055, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      if (tension > 0.72 || flash > 0.15) {
+        ctx.fillStyle = rgba(92, 8, 14, (tension - 0.72) * 0.32 + flash * 0.22);
+        ctx.fillRect(0, 0, this.width, this.height);
+      }
     }
 
     renderMid(ctx, time, camX, camY, tension, flash) {
@@ -232,6 +260,8 @@
       const shiftY = Math.round(camY * 0.42);
       ctx.save();
       ctx.translate(shiftX, shiftY);
+
+      this.drawGrandMechanicalFrame(ctx, time, tension, flash);
 
       // 1. Giant rotating background gears
       for (const g of this.gears) {
@@ -253,6 +283,100 @@
         ctx.lineWidth = 2.4 * p.alpha + 1;
         ctx.beginPath();
         ctx.ellipse(m.cx, m.stageCy - m.stageRy * 0.08, m.stageRx * p.radius, m.stageRy * p.radius, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    drawGrandMechanicalFrame(ctx, time, tension, flash) {
+      const m = this.metrics;
+      const cx = m.cx;
+      const topY = m.h * 0.12;
+      const frameY = m.h * 0.31;
+      const frameHalf = m.w * 0.39;
+      const warm = mixColor([70, 108, 108], [150, 242, 222], tension * 0.55 + flash * 0.45);
+
+      ctx.save();
+      ctx.strokeStyle = rgba(warm[0], warm[1], warm[2], 0.22 + tension * 0.18);
+      ctx.lineWidth = Math.max(3, m.w * 0.004);
+      ctx.beginPath();
+      ctx.moveTo(cx - frameHalf, topY);
+      ctx.lineTo(cx - frameHalf, frameY);
+      ctx.quadraticCurveTo(cx, frameY - m.h * 0.12, cx + frameHalf, frameY);
+      ctx.lineTo(cx + frameHalf, topY);
+      ctx.stroke();
+
+      ctx.lineWidth = 2;
+      for (let i = -3; i <= 3; i++) {
+        const x = cx + i * frameHalf / 3.5;
+        ctx.beginPath();
+        ctx.moveTo(x, topY);
+        ctx.lineTo(x + (i % 2 === 0 ? 18 : -18), frameY);
+        ctx.stroke();
+      }
+
+      for (const tower of this.resonatorTowers) {
+        const sway = Math.sin(time * 1.35 + tower.phase) * (3 + tension * 7);
+        const x = tower.x + sway;
+        ctx.fillStyle = '#081319';
+        ctx.strokeStyle = rgba(warm[0], warm[1], warm[2], 0.42);
+        ctx.lineWidth = 3;
+        ctx.fillRect(x - 34, tower.y - tower.h, 68, tower.h);
+        ctx.strokeRect(x - 34, tower.y - tower.h, 68, tower.h);
+
+        ctx.fillStyle = rgba(7, 18, 23, 0.94);
+        ctx.beginPath();
+        ctx.moveTo(x - 42, tower.y - tower.h);
+        ctx.lineTo(x, tower.y - tower.h - 48);
+        ctx.lineTo(x + 42, tower.y - tower.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = rgba(116, 214, 198, 0.26 + tension * 0.25);
+        ctx.lineWidth = 2;
+        for (let y = tower.y - tower.h + 22; y < tower.y - 22; y += 34) {
+          ctx.beginPath();
+          ctx.moveTo(x - 24, y);
+          ctx.lineTo(x + 24, y);
+          ctx.stroke();
+        }
+
+        const hammerY = tower.y - tower.h * 0.32 + Math.sin(time * 2.2 + tower.phase) * tower.h * 0.08;
+        ctx.fillStyle = '#26373a';
+        ctx.beginPath();
+        ctx.arc(x, hammerY, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = rgba(154, 238, 220, 0.58);
+        ctx.stroke();
+      }
+
+      for (const anchor of this.chainAnchors) {
+        ctx.strokeStyle = 'rgba(28, 48, 53, 0.9)';
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 11; i++) {
+          const y = anchor.y + i * anchor.length / 10;
+          ctx.beginPath();
+          ctx.ellipse(anchor.x + (i % 2 ? 3 : -3), y, 5, 10, i % 2 ? 0.35 : -0.35, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      const gaugeY = m.h * 0.24;
+      for (const side of [-1, 1]) {
+        const gx = cx + side * m.w * 0.19;
+        ctx.fillStyle = '#071015';
+        ctx.strokeStyle = rgba(warm[0], warm[1], warm[2], 0.58);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(gx, gaugeY, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        const needle = -2.2 + tension * 4.4;
+        ctx.beginPath();
+        ctx.moveTo(gx, gaugeY);
+        ctx.lineTo(gx + Math.cos(needle) * 16, gaugeY + Math.sin(needle) * 16);
         ctx.stroke();
       }
 

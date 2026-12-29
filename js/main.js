@@ -87,7 +87,7 @@
           const opt2 = envSelect.querySelector('option[value="clockwork"]');
           if (opt2) {
             opt2.disabled = false;
-            opt2.textContent = '02 · Clockwork Foundry';
+            opt2.textContent = '02 · Grand Percussion Clockwork';
           }
         }
       } else {
@@ -124,7 +124,7 @@
       player.reset();
       if (envSelect) envSelect.value = 'clockwork';
       if (hudKicker) hudKicker.textContent = 'STAGE 02';
-      if (hudSub) hudSub.textContent = 'The Submerged Clockwork Foundry';
+      if (hudSub) hudSub.textContent = 'The Grand Percussion Clockwork';
       if (outcomeModal) outcomeModal.hidden = true;
       syncLevelHud();
     });
@@ -184,7 +184,7 @@
       if (hudKicker && hudSub) {
         if (val === 'clockwork') {
           hudKicker.textContent = 'STAGE 02';
-          hudSub.textContent = 'The Submerged Clockwork Foundry';
+          hudSub.textContent = 'The Grand Percussion Clockwork';
         } else {
           hudKicker.textContent = 'STAGE 01';
           hudSub.textContent = 'The Ossuary Amphitheater';
