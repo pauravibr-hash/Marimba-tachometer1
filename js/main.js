@@ -56,6 +56,12 @@
   const outcomeKicker = document.getElementById('outcome-kicker');
   const outcomeTitle = document.getElementById('outcome-title');
   const outcomeDesc = document.getElementById('outcome-desc');
+  const resultStability = document.getElementById('result-stability');
+  const resultSafeTime = document.getElementById('result-safe-time');
+  const resultRedlineTime = document.getElementById('result-redline-time');
+  const resultPhases = document.getElementById('result-phases');
+  const resultPeakRpm = document.getElementById('result-peak-rpm');
+  const resultGrade = document.getElementById('result-grade');
   const retryBtn = document.getElementById('btn-retry');
   const nextLevelBtn = document.getElementById('btn-next-level');
 
@@ -91,12 +97,22 @@
       redlineAlert.hidden = !ls.inRedline && ls.overload <= 0.02;
       redlineFill.style.width = `${(ls.overload * 100).toFixed(1)}%`;
     }
+    if (resultStability) resultStability.textContent = `${ls.stabilityPct.toFixed(1)}%`;
+    if (resultSafeTime) resultSafeTime.textContent = `${ls.safeTime.toFixed(1)}s`;
+    if (resultRedlineTime) resultRedlineTime.textContent = `${ls.redlineTime.toFixed(1)}s`;
+    if (resultPhases) resultPhases.textContent = `${ls.phaseCompletions}/${ls.challengeCount}`;
+    if (resultPeakRpm) resultPeakRpm.textContent = `${Math.round(ls.peakRpm)} RPM`;
+    if (resultGrade) resultGrade.textContent = getPerformanceGrade(ls);
     if (outcomeModal && ls.status !== 'playing' && outcomeModal.hidden) {
       outcomeModal.hidden = false;
       outcomeModal.classList.toggle('lost', ls.status === 'lost');
       if (ls.status === 'won') {
         if (outcomeKicker) outcomeKicker.textContent = `STAGE 0${ls.stageNumber} COMPLETE`;
-        if (outcomeTitle) outcomeTitle.textContent = ls.stageNumber === 2 ? 'Master of the Tides' : 'Harmonic Equilibrium';
+        if (outcomeTitle) {
+          outcomeTitle.textContent = ls.stageNumber === 2
+            ? 'Final Amphitheater Conquered'
+            : 'Harmonic Equilibrium';
+        }
         if (outcomeDesc) {
           outcomeDesc.textContent = stageNetworkComplete(ls)
             ? `All ${ls.totalNodes} mechanical nodes held steady within the safe band (${ls.elapsed.toFixed(1)}s total).`
@@ -112,9 +128,9 @@
           }
         }
       } else {
-        if (outcomeKicker) outcomeKicker.textContent = `STAGE 0${ls.stageNumber} FAILED`;
-        if (outcomeTitle) outcomeTitle.textContent = 'Catastrophic Overload';
-        if (outcomeDesc) outcomeDesc.textContent = 'The coupled flywheels exceeded the 900 RPM redline for too long.';
+        if (outcomeKicker) outcomeKicker.textContent = `GAME OVER · STAGE 0${ls.stageNumber}`;
+        if (outcomeTitle) outcomeTitle.textContent = 'Mechanical Network Lost';
+        if (outcomeDesc) outcomeDesc.textContent = 'The network exceeded redline limits. Review the performance report and try again.';
         if (retryBtn) retryBtn.textContent = 'Retry Stage';
         if (nextLevelBtn) nextLevelBtn.hidden = true;
       }
@@ -125,6 +141,14 @@
     return levelState.status === 'won'
       && levelState.nodesInSafe === levelState.totalNodes
       && levelState.harmonyTime >= levelState.targetHarmony;
+  }
+
+  function getPerformanceGrade(levelState) {
+    if (levelState.status === 'lost') return 'F';
+    if (levelState.stabilityPct >= 95 && levelState.redlineTime <= 0.5) return 'S';
+    if (levelState.stabilityPct >= 85 && levelState.redlineTime <= 1.5) return 'A';
+    if (levelState.stabilityPct >= 70) return 'B';
+    return 'C';
   }
 
   if (retryBtn) {

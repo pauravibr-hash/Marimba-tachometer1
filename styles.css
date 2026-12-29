@@ -489,6 +489,34 @@ body.hud-hidden .objective-hud {
   line-height: 1.45;
 }
 
+.performance-results {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid rgba(168, 130, 70, 0.24);
+  background: rgba(5, 3, 7, 0.42);
+}
+
+.performance-results div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 7px;
+  border-left: 2px solid rgba(168, 130, 70, 0.45);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.performance-results strong {
+  color: var(--ink-bone);
+  font-size: 11px;
+}
+
 .outcome-btn {
   padding: 10px 16px;
   font-size: 11px;

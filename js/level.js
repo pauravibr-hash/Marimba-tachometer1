@@ -40,6 +40,13 @@
       this.challengePhases = [
         { name: 'Network Calibration', safeMin: 450, safeMax: 750, duration: 12 },
       ];
+      this.safeTime = 0;
+      this.outOfBandTime = 0;
+      this.redlineTime = 0;
+      this.phaseCompletions = 0;
+      this.peakRpm = 0;
+      this.safeSamples = 0;
+      this.totalSamples = 0;
     }
 
     configureStage(stageNum) {
@@ -72,6 +79,13 @@
       this.inRedline = false;
       this.challengeIndex = 0;
       this.challengeElapsed = 0;
+      this.safeTime = 0;
+      this.outOfBandTime = 0;
+      this.redlineTime = 0;
+      this.phaseCompletions = 0;
+      this.peakRpm = 0;
+      this.safeSamples = 0;
+      this.totalSamples = 0;
       const challenge = this.challengePhases[this.challengeIndex];
       this.challengeName = challenge.name;
       this.challengeDuration = challenge.duration;
@@ -96,6 +110,7 @@
       let anyRedline = false;
 
       for (const n of nodes) {
+        this.peakRpm = Math.max(this.peakRpm, n.rpm);
         if (n.rpm >= this.safeMin && n.rpm <= this.safeMax) safeCount++;
         if (n.rpm >= this.redlineRpm) anyRedline = true;
       }
@@ -104,12 +119,26 @@
       this.totalNodes = nodes.length;
       this.inSafeBand = safeCount === nodes.length;
       this.inRedline = anyRedline;
+      this.totalSamples++;
+      if (this.inSafeBand) {
+        this.safeSamples++;
+        this.safeTime += dt;
+      } else {
+        this.outOfBandTime += dt;
+      }
+      if (this.inRedline) {
+        this.redlineTime += dt;
+      }
 
       if (this.inSafeBand) {
         this.harmonyTime = clamp(this.harmonyTime + dt, 0, this.targetHarmony);
         this.challengeElapsed = clamp(this.challengeElapsed + dt, 0, this.challengeDuration);
         if (this.challengeElapsed >= this.challengeDuration) {
           const nextChallenge = this.challengePhases[this.challengeIndex + 1];
+          this.phaseCompletions = Math.max(
+            this.phaseCompletions,
+            this.challengeIndex + 1
+          );
           if (nextChallenge) {
             this.challengeIndex++;
             this.challengeElapsed = 0;
@@ -180,6 +209,14 @@
         challengeElapsed: this.challengeElapsed,
         challengeDuration: this.challengeDuration,
         challengeCount: this.challengePhases.length,
+        safeTime: this.safeTime,
+        outOfBandTime: this.outOfBandTime,
+        redlineTime: this.redlineTime,
+        phaseCompletions: this.phaseCompletions,
+        peakRpm: this.peakRpm,
+        stabilityPct: this.totalSamples > 0
+          ? (this.safeSamples / this.totalSamples) * 100
+          : 0,
       };
     }
   }
