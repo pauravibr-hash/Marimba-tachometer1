@@ -59,7 +59,7 @@
   }
 
   scene.onStageUpdate((dt, stage, elapsed, tension) => {
-    tachometer.update(dt, stage);
+    tachometer.update(dt, stage, elapsed);
     level.update(dt);
     player.update(dt, stage, elapsed, tension);
     syncLevelHud();
@@ -144,6 +144,8 @@
   const couplingValue = document.getElementById('coupling-value');
   const decaySlider = document.getElementById('decay-slider');
   const decayValue = document.getElementById('decay-value');
+  const ebbSlider = document.getElementById('ebb-slider');
+  const ebbValue = document.getElementById('ebb-value');
 
   if (nodeASlider && nodeAValue) {
     nodeASlider.addEventListener('input', () => {
@@ -174,6 +176,14 @@
       const pct = Number(decaySlider.value);
       decayValue.textContent = `${pct}%`;
       tachometer.setDecayRate(pct / 100);
+    });
+  }
+
+  if (ebbSlider && ebbValue) {
+    ebbSlider.addEventListener('input', () => {
+      const pct = Number(ebbSlider.value);
+      ebbValue.textContent = `${pct}%`;
+      tachometer.setEbbStrength(pct / 100);
     });
   }
 

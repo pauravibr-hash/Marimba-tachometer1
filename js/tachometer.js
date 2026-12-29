@@ -16,6 +16,9 @@
       this.maxRpm = 1200;
       this.coupling = 0.65; // 0..1 how strongly Node A & Node B transfer speed
       this.decayRate = 0.14; // 0..0.6 RPM bleed per second when not driven
+      this.ebbStrength = 0.55; // 0..1 strength of ebb currents
+      this.ebbCurrent = 0; // -1..+1 current direction & intensity
+      this.direction = 1; // +1 CW, -1 CCW
       this.syncDread = true;
 
       this.nodes = [
@@ -72,6 +75,10 @@
       this.decayRate = clamp(value, 0, 0.6);
     }
 
+    setEbbStrength(value) {
+      this.ebbStrength = clamp(value, 0, 1);
+    }
+
     setSyncDread(enabled) {
       this.syncDread = Boolean(enabled);
     }
@@ -82,6 +89,9 @@
         nodeB: Math.round(this.nodes[1].rpm),
         coupling: this.coupling,
         decayRate: this.decayRate,
+        ebbStrength: this.ebbStrength,
+        ebbCurrent: this.ebbCurrent,
+        direction: this.direction,
         combinedNorm: this.getCombinedNorm(),
       };
     }
@@ -130,9 +140,24 @@
       this.pulses.push({ from: 1, t: 0, speed: 1.8, power: 1.2 });
     }
 
-    update(dt, stage) {
+    update(dt, stage, elapsed = 0) {
       const a = this.nodes[0];
       const b = this.nodes[1];
+
+      // Update ebb current wave (-1..+1) influencing both direction and speed
+      if (this.ebbStrength > 0.01) {
+        const wave = Math.sin(elapsed * 0.45) * 0.7 + Math.sin(elapsed * 0.19) * 0.3;
+        this.ebbCurrent = clamp(wave * this.ebbStrength, -1, 1);
+        this.direction = this.ebbCurrent >= -0.05 ? 1 : -1;
+
+        // Ebb current pushes/pulls flywheel RPM
+        const ebbForce = this.ebbCurrent * 110 * dt;
+        a.rpm = clamp(a.rpm + ebbForce, 0, this.maxRpm);
+        b.rpm = clamp(b.rpm + ebbForce * 0.85, 0, this.maxRpm);
+      } else {
+        this.ebbCurrent = 0;
+        this.direction = 1;
+      }
 
       // Update pixel positions locked to stage metrics
       const baseR = clamp(Math.min(stage.rx * 0.115, stage.ry * 0.44), 28, 54);
@@ -164,8 +189,8 @@
         n.needleVel += accel * dt;
         n.needleRpm = clamp(n.needleRpm + n.needleVel * dt, 0, this.maxRpm * 1.05);
 
-        // True angular velocity in rad/s: (RPM * 2π) / 60
-        n.angularVel = (n.rpm * Math.PI * 2) / 60;
+        // True angular velocity in rad/s: (RPM * 2π) / 60, signed by ebb direction
+        n.angularVel = this.direction * ((n.rpm * Math.PI * 2) / 60);
         // Visual rotation scaled slightly so spokes remain readable at high RPM
         n.angle = (n.angle + n.angularVel * 0.22 * dt) % (Math.PI * 2);
       }
@@ -229,14 +254,23 @@
       ctx.lineWidth = 2.6;
       ctx.stroke();
 
-      // Animated dashed energy flow along the conduit
+      // Animated dashed energy flow along the conduit (reverses with ebb direction)
       if (this.coupling > 0.02) {
         ctx.setLineDash([6, 12]);
-        ctx.lineDashOffset = -elapsed * (28 + combined * 120);
+        ctx.lineDashOffset = -elapsed * (28 + combined * 120) * this.direction;
         ctx.strokeStyle = rgba(255, 212, 136, 0.28 + combined * 0.45);
         ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.setLineDash([]);
+      }
+
+      // Ebb current indicator label above conduit midpoint
+      if (this.ebbStrength > 0.01) {
+        const dirLabel = this.direction >= 0 ? 'EBB → CW' : 'EBB ← CCW';
+        ctx.fillStyle = this.direction >= 0 ? 'rgba(136, 216, 198, 0.78)' : 'rgba(232, 148, 112, 0.82)';
+        ctx.font = '700 9px "Courier New", Courier, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${dirLabel} (${Math.round(Math.abs(this.ebbCurrent) * 100)}%)`, cx, cy - 10);
       }
 
       // Traveling energy pulses between Node A and Node B
@@ -366,7 +400,8 @@
 
       ctx.fillStyle = norm > 0.75 ? '#ff8a75' : 'rgba(212, 172, 108, 0.9)';
       ctx.font = `700 ${Math.max(8, Math.round(r * 0.18))}px "Courier New", Courier, monospace`;
-      ctx.fillText(`${Math.round(n.rpm)} RPM · ${n.angularVel.toFixed(1)} rad/s`, 0, r * 1.38 + 22);
+      const dirTag = this.direction >= 0 ? 'CW' : 'CCW';
+      ctx.fillText(`${Math.round(n.rpm)} RPM · ${Math.abs(n.angularVel).toFixed(1)} rad/s ${dirTag}`, 0, r * 1.38 + 22);
 
       ctx.restore();
       void elapsed;
