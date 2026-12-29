@@ -7,6 +7,7 @@
   const scene = new window.HorrorStage.HorrorAmphitheaterScene(canvas);
   const audio = new window.HorrorStage.StageAudio();
   const tachometer = new window.HorrorStage.TachometerNetwork(scene);
+  const dampeners = new window.HorrorStage.AcousticDampenerManager(scene, tachometer);
   const level = new window.HorrorStage.IntroLevelManager(tachometer, scene);
   const player = new window.HorrorStage.HollowMarimbist(scene);
 
@@ -92,6 +93,7 @@
 
   scene.onStageUpdate((dt, stage, elapsed, tension) => {
     tachometer.update(dt, stage, elapsed);
+    dampeners.update(dt, stage);
     level.update(dt);
     player.update(dt, stage, elapsed, tension);
     syncLevelHud();
@@ -99,6 +101,7 @@
 
   scene.onStageRender((ctx, stage, elapsed, tension, lightningFlash) => {
     tachometer.render(ctx, stage, elapsed, tension, lightningFlash);
+    dampeners.render(ctx, elapsed);
     player.render(ctx, stage, elapsed, tension, lightningFlash);
   });
 
@@ -238,11 +241,13 @@
     });
   }
 
-  // Forward stage clicks to the nearest tachometer node
+  // Forward stage clicks to dampeners first, then nearest tachometer node
   canvas.addEventListener('pointerdown', (e) => {
     if (e.target !== canvas) return;
     const pt = scene.screenToStage(e.clientX, e.clientY);
-    tachometer.applyStrikeImpulse(pt.x, pt.y, e.button === 2 ? 1.35 : 0.85);
+    if (dampeners.handleStrike(pt.x, pt.y)) return;
+    const power = dampeners.isInsideInterference(pt.x, pt.y) ? 0.45 : (e.button === 2 ? 1.35 : 0.85);
+    tachometer.applyStrikeImpulse(pt.x, pt.y, power);
   });
 
   if (chkParallax) {
