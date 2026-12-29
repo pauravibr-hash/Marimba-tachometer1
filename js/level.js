@@ -22,12 +22,33 @@
       this.targetHarmony = 12.0; // seconds in safe band to win
       this.overloadDuration = 4.5; // seconds in redline to lose
 
+      this.stageNumber = 1;
+      this.unlockedStage2 = false;
+      this.autoFloodTimer = 14.0;
+
       this.harmonyTime = 0;
       this.overload = 0; // 0..1
       this.status = 'playing'; // 'playing' | 'won' | 'lost'
       this.elapsed = 0;
       this.inSafeBand = false;
       this.inRedline = false;
+    }
+
+    configureStage(stageNum) {
+      this.stageNumber = stageNum === 2 ? 2 : 1;
+      if (this.stageNumber === 2) {
+        this.safeMin = 500;
+        this.safeMax = 720;
+        this.targetHarmony = 15.0;
+        this.tachometer.setEbbStrength(0.8);
+        this.autoFloodTimer = 14.0;
+      } else {
+        this.safeMin = 450;
+        this.safeMax = 750;
+        this.targetHarmony = 12.0;
+        this.tachometer.setEbbStrength(0.55);
+      }
+      this.reset();
     }
 
     reset() {
@@ -60,8 +81,19 @@
         this.harmonyTime = clamp(this.harmonyTime + dt, 0, this.targetHarmony);
         if (this.harmonyTime >= this.targetHarmony) {
           this.status = 'won';
+          if (this.stageNumber === 1) {
+            this.unlockedStage2 = true;
+          }
           this.scene.triggerStrike(1.2);
           return;
+        }
+      }
+
+      if (this.stageNumber === 2) {
+        this.autoFloodTimer -= dt;
+        if (this.autoFloodTimer <= 0) {
+          this.autoFloodTimer = 14.0;
+          this.tachometer.triggerFlood(3.5);
         }
       }
 
@@ -90,6 +122,8 @@
         safeMin: this.safeMin,
         safeMax: this.safeMax,
         redlineRpm: this.redlineRpm,
+        stageNumber: this.stageNumber,
+        unlockedStage2: this.unlockedStage2,
         elapsed: this.elapsed,
       };
     }

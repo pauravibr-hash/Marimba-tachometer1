@@ -40,7 +40,10 @@
         <span class="outcome-kicker" id="outcome-kicker">STAGE 01</span>
         <h2 class="outcome-title" id="outcome-title">Harmonic Equilibrium</h2>
         <p class="outcome-desc" id="outcome-desc">Both flywheels held steady in the safe band.</p>
-        <button type="button" class="stage-btn outcome-btn" id="btn-retry">Play Again</button>
+        <div class="buttons-row" style="display:flex; gap:8px;">
+          <button type="button" class="stage-btn outcome-btn" id="btn-retry">Play Again</button>
+          <button type="button" class="stage-btn outcome-btn" id="btn-next-level" hidden>Next Level →</button>
+        </div>
       </div>
     </div>
 
@@ -58,7 +61,7 @@
           </label>
           <select id="env-select" class="stage-btn">
             <option value="ossuary">01 · Ossuary Amphitheater</option>
-            <option value="clockwork">02 · Clockwork Foundry</option>
+            <option value="clockwork" disabled>02 · Clockwork Foundry (Locked)</option>
           </select>
         </div>
 

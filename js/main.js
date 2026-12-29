@@ -28,6 +28,7 @@
   const outcomeTitle = document.getElementById('outcome-title');
   const outcomeDesc = document.getElementById('outcome-desc');
   const retryBtn = document.getElementById('btn-retry');
+  const nextLevelBtn = document.getElementById('btn-next-level');
 
   function syncLevelHud() {
     const ls = level.getState();
@@ -45,15 +46,24 @@
       outcomeModal.hidden = false;
       outcomeModal.classList.toggle('lost', ls.status === 'lost');
       if (ls.status === 'won') {
-        if (outcomeKicker) outcomeKicker.textContent = 'STAGE 01 COMPLETE';
-        if (outcomeTitle) outcomeTitle.textContent = 'Harmonic Equilibrium';
+        if (outcomeKicker) outcomeKicker.textContent = `STAGE 0${ls.stageNumber} COMPLETE`;
+        if (outcomeTitle) outcomeTitle.textContent = ls.stageNumber === 2 ? 'Master of the Tides' : 'Harmonic Equilibrium';
         if (outcomeDesc) outcomeDesc.textContent = `Both flywheels held steady in the safe band (${ls.elapsed.toFixed(1)}s total).`;
         if (retryBtn) retryBtn.textContent = 'Play Again';
+        if (nextLevelBtn) nextLevelBtn.hidden = ls.stageNumber !== 1;
+        if (envSelect && ls.unlockedStage2) {
+          const opt2 = envSelect.querySelector('option[value="clockwork"]');
+          if (opt2) {
+            opt2.disabled = false;
+            opt2.textContent = '02 · Clockwork Foundry';
+          }
+        }
       } else {
-        if (outcomeKicker) outcomeKicker.textContent = 'STAGE 01 FAILED';
+        if (outcomeKicker) outcomeKicker.textContent = `STAGE 0${ls.stageNumber} FAILED`;
         if (outcomeTitle) outcomeTitle.textContent = 'Catastrophic Overload';
         if (outcomeDesc) outcomeDesc.textContent = 'The coupled flywheels exceeded the 900 RPM redline for too long.';
         if (retryBtn) retryBtn.textContent = 'Retry Stage';
+        if (nextLevelBtn) nextLevelBtn.hidden = true;
       }
     }
   }
@@ -62,6 +72,19 @@
     retryBtn.addEventListener('click', () => {
       level.reset();
       player.reset();
+      if (outcomeModal) outcomeModal.hidden = true;
+      syncLevelHud();
+    });
+  }
+
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener('click', () => {
+      scene.setEnvironment('clockwork');
+      level.configureStage(2);
+      player.reset();
+      if (envSelect) envSelect.value = 'clockwork';
+      if (hudKicker) hudKicker.textContent = 'STAGE 02';
+      if (hudSub) hudSub.textContent = 'The Submerged Clockwork Foundry';
       if (outcomeModal) outcomeModal.hidden = true;
       syncLevelHud();
     });
