@@ -5,10 +5,21 @@
   if (!canvas) return;
 
   const scene = new window.HorrorStage.HorrorAmphitheaterScene(canvas);
+  const player = new window.HorrorStage.HollowMarimbist(scene);
+
+  scene.onStageUpdate((dt, stage, elapsed, tension) => {
+    player.update(dt, stage, elapsed, tension);
+  });
+
+  scene.onStageRender((ctx, stage, elapsed, tension, lightningFlash) => {
+    player.render(ctx, stage, elapsed, tension, lightningFlash);
+  });
+
   scene.start();
 
-  // Expose public API so upcoming game mechanics (marimba bars, tachometer needle, audio) can drive the stage
+  // Expose public APIs so upcoming game mechanics (marimba bars, tachometer needle, audio) can drive the stage
   window.MARIMBA_SCENE = scene;
+  window.MARIMBA_PLAYER = player;
 
   // Pointer & touch subtle parallax tracking
   function handlePointerMove(e) {
@@ -64,21 +75,11 @@
     chkEyes.addEventListener('change', () => scene.setCrowdEyesVisible(chkEyes.checked));
   }
 
-  // Click on canvas to test a subtle resonant stage pulse
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.target === canvas) {
-      scene.triggerStrike(0.75);
-    }
-  });
-
-  // Handy keyboard shortcuts for testing the environment
+  // Handy environment shortcuts (movement, dash, slam handled inside HollowMarimbist)
   window.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.code === 'KeyL') {
       scene.triggerLightning();
-    } else if (e.code === 'Space') {
-      e.preventDefault();
-      scene.triggerStrike(1.0);
     } else if (e.code === 'KeyH') {
       document.body.classList.toggle('hud-hidden');
     }

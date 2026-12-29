@@ -40,7 +40,8 @@
       this.camX = 0;
       this.camY = 0;
 
-      // External game-layer hook rendered right atop the stage floor
+      // External game-layer hooks synchronized to the rosewood stage plane
+      this.stageUpdateCallback = null;
       this.stageOverlayCallback = null;
 
       this._boundLoop = this.loop.bind(this);
@@ -122,8 +123,28 @@
       }
     }
 
+    onStageUpdate(fn) {
+      this.stageUpdateCallback = typeof fn === 'function' ? fn : null;
+    }
+
     onStageRender(fn) {
       this.stageOverlayCallback = typeof fn === 'function' ? fn : null;
+    }
+
+    getStageTransform() {
+      return {
+        x: Math.round(this.camX * 0.52),
+        y: Math.round(this.camY * 0.42),
+      };
+    }
+
+    screenToStage(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      const offset = this.getStageTransform();
+      return {
+        x: clientX - rect.left - offset.x,
+        y: clientY - rect.top - offset.y,
+      };
     }
 
     getStageMetrics() {
@@ -170,6 +191,10 @@
         this.amphitheater.getBrazierPositions(),
         this.amphitheater.getSconcePositions()
       );
+
+      if (this.stageUpdateCallback) {
+        this.stageUpdateCallback(dt, this.amphitheater.getStageCenter(), this.elapsed, this.tension);
+      }
     }
 
     render() {
@@ -186,9 +211,19 @@
       // 2. Ruined Gothic Amphitheater Bowl, Spectral Crowd, Percussion Wings, Rosewood Stage
       this.amphitheater.renderMid(ctx, this.elapsed, this.camX, this.camY, this.tension, this.lightningFlash);
 
-      // 3. Hook for future Marimba & Tachometer game entities drawn on the stage
+      // 3. Hook for Marimba & Player entities locked 1:1 to the rosewood stage plane
       if (this.stageOverlayCallback) {
-        this.stageOverlayCallback(ctx, this.amphitheater.getStageCenter(), this.elapsed, this.tension);
+        const offset = this.getStageTransform();
+        ctx.save();
+        ctx.translate(offset.x, offset.y);
+        this.stageOverlayCallback(
+          ctx,
+          this.amphitheater.getStageCenter(),
+          this.elapsed,
+          this.tension,
+          this.lightningFlash
+        );
+        ctx.restore();
       }
 
       // 4. Low drifting ground mist across the stage floor
