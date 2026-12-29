@@ -61,6 +61,44 @@
           angle: 0.4,
           angularVel: 0,
         },
+        {
+          id: 'C',
+          label: 'NODE C · HARMONIC',
+          nx: -0.22,
+          ny: -0.46,
+          rpm: 300,
+          targetRpm: 300,
+          needleRpm: 300,
+          needleVel: 0,
+          flash: 0,
+          px: 0,
+          py: 0,
+          r: 34,
+          angle: 0.8,
+          angularVel: 0,
+        },
+        {
+          id: 'D',
+          label: 'NODE D · AUXILIARY',
+          nx: 0.22,
+          ny: -0.46,
+          rpm: 290,
+          targetRpm: 290,
+          needleRpm: 290,
+          needleVel: 0,
+          flash: 0,
+          px: 0,
+          py: 0,
+          r: 34,
+          angle: 1.2,
+          angularVel: 0,
+        },
+      ];
+      this.links = [
+        [0, 1],
+        [0, 2],
+        [1, 3],
+        [2, 3],
       ];
 
       this.pulses = [];
@@ -223,12 +261,16 @@
         n.flash = Math.max(0, n.flash - dt * 2.2);
       }
 
-      // Coupling: nodes exchange speed proportional to difference * coupling
+      // Coupling: all connected node pairs exchange speed proportional to difference * coupling
       if (this.coupling > 0.001) {
-        const diff = a.rpm - b.rpm;
-        const transfer = diff * this.coupling * 2.2 * dt;
-        a.rpm = clamp(a.rpm - transfer, 0, this.maxRpm);
-        b.rpm = clamp(b.rpm + transfer, 0, this.maxRpm);
+        for (const [i, j] of this.links) {
+          const n1 = this.nodes[i];
+          const n2 = this.nodes[j];
+          const diff = n1.rpm - n2.rpm;
+          const transfer = diff * this.coupling * 1.8 * dt;
+          n1.rpm = clamp(n1.rpm - transfer, 0, this.maxRpm);
+          n2.rpm = clamp(n2.rpm + transfer, 0, this.maxRpm);
+        }
       }
 
       // Natural decay / drag
@@ -296,19 +338,24 @@
 
       ctx.save();
 
-      // Dark iron conduit pipe resting on the rosewood deck
+      // Dark iron conduit pipes linking all connected tachometer nodes
       ctx.strokeStyle = '#120a0f';
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 6;
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(a.px, a.py);
-      ctx.quadraticCurveTo(cx, cy, b.px, b.py);
-      ctx.stroke();
+      for (const [i, j] of this.links) {
+        const n1 = this.nodes[i];
+        const n2 = this.nodes[j];
+        ctx.beginPath();
+        ctx.moveTo(n1.px, n1.py);
+        ctx.quadraticCurveTo((n1.px + n2.px) * 0.5, (n1.py + n2.py) * 0.5 + 14, n2.px, n2.py);
+        ctx.stroke();
 
-      // Tarnished brass outer sheath
-      ctx.strokeStyle = rgba(col[0], col[1], col[2], 0.35 + this.coupling * 0.35);
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
+        ctx.strokeStyle = rgba(col[0], col[1], col[2], 0.3 + this.coupling * 0.32);
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.strokeStyle = '#120a0f';
+        ctx.lineWidth = 6;
+      }
 
       // Animated dashed energy flow along the conduit (reverses with ebb direction)
       if (this.coupling > 0.02) {
