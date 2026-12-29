@@ -24,6 +24,16 @@
   const objHarmonyFill = document.getElementById('obj-harmony-fill');
   const redlineAlert = document.getElementById('redline-alert');
   const redlineFill = document.getElementById('redline-fill');
+  const nodeAlerts = [
+    {
+      light: document.getElementById('node-a-light'),
+      text: document.getElementById('node-a-alert'),
+    },
+    {
+      light: document.getElementById('node-b-light'),
+      text: document.getElementById('node-b-alert'),
+    },
+  ];
   const outcomeModal = document.getElementById('outcome-modal');
   const outcomeKicker = document.getElementById('outcome-kicker');
   const outcomeTitle = document.getElementById('outcome-title');
@@ -39,6 +49,19 @@
       objHud.classList.toggle('in-safe', ls.inSafeBand);
       objHud.classList.toggle('in-redline', ls.inRedline);
     }
+    tachometer.nodes.forEach((node, index) => {
+      const alert = nodeAlerts[index];
+      if (!alert || !alert.light || !alert.text) return;
+      const critical = node.rpm >= 900;
+      const warning = node.rpm >= 750 && node.rpm < 900;
+      alert.light.classList.toggle('warning', warning);
+      alert.light.classList.toggle('critical', critical);
+      alert.text.textContent = critical
+        ? `${node.label} · REDLINE`
+        : warning
+          ? `${node.label} · APPROACHING`
+          : `${node.label} · NORMAL`;
+    });
     if (redlineAlert && redlineFill) {
       redlineAlert.hidden = !ls.inRedline && ls.overload <= 0.02;
       redlineFill.style.width = `${(ls.overload * 100).toFixed(1)}%`;

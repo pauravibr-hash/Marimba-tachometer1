@@ -468,9 +468,40 @@
       const needleNorm = clamp(n.needleRpm / this.maxRpm, 0, 1.05);
       const r = n.r;
       const col = mixColor([194, 148, 78], [238, 66, 52], Math.max(norm, tension * 0.45));
+      const warning = n.rpm >= 750 && n.rpm < 900;
+      const critical = n.rpm >= 900;
 
       ctx.save();
       ctx.translate(n.px, n.py);
+
+      // Tachometer warning lamps pulse as RPM enters the approach zone,
+      // then switch to a faster redline pulse at 900 RPM.
+      if (warning || critical) {
+        const pulseSpeed = critical ? 14 : 7;
+        const pulse = 0.72 + 0.28 * Math.sin(elapsed * pulseSpeed);
+        const lampColor = critical ? [255, 71, 56] : [255, 195, 77];
+        const lampX = r * 0.72;
+        const lampY = -r * 0.72;
+
+        const glow = ctx.createRadialGradient(lampX, lampY, 1, lampX, lampY, r * 0.34);
+        glow.addColorStop(0, rgba(lampColor[0], lampColor[1], lampColor[2], 0.78 * pulse));
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lampX, lampY, r * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = rgba(lampColor[0], lampColor[1], lampColor[2], 0.88 * pulse);
+        ctx.beginPath();
+        ctx.arc(lampX, lampY, r * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = rgba(lampColor[0], lampColor[1], lampColor[2], 0.82 * pulse);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(lampX, lampY, r * 0.16, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Grounding shadow
       ctx.fillStyle = 'rgba(4, 2, 6, 0.72)';
@@ -574,7 +605,6 @@
       ctx.fillText(`${Math.round(n.rpm)} RPM · ${Math.abs(n.angularVel).toFixed(1)} rad/s ${dirTag}`, 0, r * 1.38 + 22);
 
       ctx.restore();
-      void elapsed;
     }
 
     renderFlywheel(ctx, n, norm, col) {
