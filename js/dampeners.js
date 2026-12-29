@@ -14,12 +14,12 @@
       this.scene = scene;
       this.tachometer = tachometer;
       this.dampeners = [];
-      this.spawnTimer = 6.0;
+      this.spawnTimer = 4.5 + Math.random() * 5.0;
     }
 
     reset() {
       this.dampeners.length = 0;
-      this.spawnTimer = 6.0;
+      this.spawnTimer = 4.5 + Math.random() * 5.0;
     }
 
     spawnDampener(nx, ny) {
@@ -27,12 +27,13 @@
       const angle = Math.random() * Math.PI * 2;
       const pxNorm = nx !== undefined ? nx : Math.cos(angle) * 0.36;
       const pyNorm = ny !== undefined ? ny : Math.sin(angle) * 0.28;
+      const duration = 6.0 + Math.random() * 4.5;
 
       this.dampeners.push({
         nx: clamp(pxNorm, -0.65, 0.65),
         ny: clamp(pyNorm, -0.55, 0.55),
-        life: 8.5,
-        maxLife: 8.5,
+        life: duration,
+        maxLife: duration,
         radius: 82,
         px: 0,
         py: 0,
@@ -67,9 +68,12 @@
     update(dt, stage) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0) {
-        this.spawnTimer = 10.0;
+        // Irregular interval between 4.5s and 11.5s
+        this.spawnTimer = 4.5 + Math.random() * 7.0;
         this.spawnDampener();
       }
+
+      this.tachometer.setInterferenceLevel(this.dampeners.length > 0 ? Math.min(1, this.dampeners.length * 0.6) : 0);
 
       for (let i = this.dampeners.length - 1; i >= 0; i--) {
         const d = this.dampeners[i];

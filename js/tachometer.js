@@ -23,6 +23,7 @@
       this.floodDuration = 3.5;
       this.tideWarning = 0; // 0..1 pre-reversal warning intensity
       this.nextDirection = 1;
+      this.interferenceLevel = 0; // 0..1 irregular interference affecting control timing
       this.onTideWarningCallback = null;
       this._warningFiredForDir = null;
       this.syncDread = true;
@@ -87,6 +88,10 @@
 
     setEbbStrength(value) {
       this.ebbStrength = clamp(value, 0, 1);
+    }
+
+    setInterferenceLevel(value) {
+      this.interferenceLevel = clamp(value, 0, 1);
     }
 
     triggerFlood(duration = 3.5) {
@@ -233,9 +238,10 @@
         b.rpm *= keep;
       }
 
-      // Damped spring physics for each needle + flywheel rotation
+      // Damped spring physics for each needle + flywheel rotation (slowed/jittered by interference)
+      const responseScale = 1 - this.interferenceLevel * 0.45;
       for (const n of this.nodes) {
-        const accel = 110 * (n.rpm - n.needleRpm) - 14 * n.needleVel;
+        const accel = (110 * responseScale) * (n.rpm - n.needleRpm) - 14 * n.needleVel;
         n.needleVel += accel * dt;
         n.needleRpm = clamp(n.needleRpm + n.needleVel * dt, 0, this.maxRpm * 1.05);
 
