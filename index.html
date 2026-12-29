@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marimba Tachometer — Horror Percussion Amphitheater</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage-root" class="stage-root">
+    <canvas id="game-canvas" aria-label="Horror-themed percussion amphitheater game background"></canvas>
+
+    <!-- Subtle diegetic frame overlay (does not block canvas view) -->
+    <div class="hud-title" aria-hidden="true">
+      <span class="hud-kicker">STAGE 01</span>
+      <h1 class="hud-heading">Marimba Tachometer</h1>
+      <span class="hud-sub">The Ossuary Amphitheater</span>
+    </div>
+
+    <!-- Collapsible environment test controls for previewing tension/lighting -->
+    <div class="env-controls" id="env-controls">
+      <button type="button" class="env-toggle" id="env-toggle" aria-expanded="false" aria-controls="env-panel" title="Toggle environment controls (H)">
+        <span class="dot"></span>
+        <span>Stage Rig</span>
+      </button>
+
+      <div class="env-panel" id="env-panel" hidden>
+        <div class="control-row">
+          <label for="tension-slider">
+            <span>Dread / RPM</span>
+            <output id="tension-value">28%</output>
+          </label>
+          <input id="tension-slider" type="range" min="0" max="100" value="28" />
+        </div>
+
+        <div class="control-row buttons-row">
+          <button type="button" id="btn-lightning" class="stage-btn" title="Shortcut: L">Lightning</button>
+          <button type="button" id="btn-pulse" class="stage-btn" title="Shortcut: Space">Resonance</button>
+        </div>
+
+        <div class="control-row toggle-row">
+          <label class="check-label">
+            <input type="checkbox" id="chk-parallax" checked />
+            <span>Mouse Parallax</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" id="chk-eyes" checked />
+            <span>Crowd Eyes</span>
+          </label>
+        </div>
+
+        <p class="control-hint">Keys: <code>L</code> lightning · <code>Space</code> gong pulse · <code>H</code> HUD</p>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="no-js">JavaScript is required to render the HTML5 Canvas amphitheater.</div>
+    </noscript>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/background.js"></script>
+  <script src="js/amphitheater.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
