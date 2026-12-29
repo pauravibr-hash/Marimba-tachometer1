@@ -318,6 +318,19 @@ body.hud-hidden .objective-hud {
   color: var(--ink-bone);
 }
 
+.challenge-status {
+  padding: 3px 6px;
+  border: 1px solid rgba(168, 130, 70, 0.25);
+  background: rgba(168, 130, 70, 0.08);
+  color: #d4a65a;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .tachometer-lights {
   display: grid;
   grid-template-columns: 1fr 1fr;

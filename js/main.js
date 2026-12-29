@@ -22,6 +22,7 @@
   const objHud = document.getElementById('objective-hud');
   const objTimer = document.getElementById('obj-timer');
   const objSafeBand = document.getElementById('obj-safe-band');
+  const challengeStatus = document.getElementById('challenge-status');
   const objHarmonyFill = document.getElementById('obj-harmony-fill');
   const redlineAlert = document.getElementById('redline-alert');
   const redlineFill = document.getElementById('redline-fill');
@@ -62,6 +63,10 @@
     const ls = level.getState();
     if (objSafeBand) {
       objSafeBand.textContent = `SAFE BAND: ${ls.safeMin}–${ls.safeMax} RPM`;
+    }
+    if (challengeStatus) {
+      challengeStatus.textContent =
+        `${ls.challengeName} · ${ls.challengeIndex + 1}/${ls.challengeCount} · ${ls.challengeElapsed.toFixed(1)}s/${ls.challengeDuration.toFixed(0)}s`;
     }
     if (objTimer) objTimer.textContent = `${ls.nodesInSafe}/${ls.totalNodes} · ${ls.harmonyTime.toFixed(1)}s/${ls.targetHarmony.toFixed(0)}s · P:${Math.round(ls.pressure * 100)}%`;
     if (objHarmonyFill) objHarmonyFill.style.width = `${(ls.harmonyPct * 100).toFixed(1)}%`;

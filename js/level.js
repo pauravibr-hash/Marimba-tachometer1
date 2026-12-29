@@ -33,23 +33,32 @@
       this.inSafeBand = false;
       this.inRedline = false;
       this.pressure = 0; // 0..1 ramps up over time
+      this.challengeIndex = 0;
+      this.challengeElapsed = 0;
+      this.challengeName = 'Network Calibration';
+      this.challengeDuration = 12;
+      this.challengePhases = [
+        { name: 'Network Calibration', safeMin: 450, safeMax: 750, duration: 12 },
+      ];
     }
 
     configureStage(stageNum) {
       this.stageNumber = stageNum === 2 ? 2 : 1;
       if (this.stageNumber === 2) {
-        this.safeMin = 500;
-        this.safeMax = 720;
-        this.targetHarmony = 15.0;
+        this.challengePhases = [
+          { name: 'Coupled Calibration', safeMin: 500, safeMax: 720, duration: 6 },
+          { name: 'Reversing Tide Control', safeMin: 530, safeMax: 690, duration: 7 },
+          { name: 'Dampened Precision', safeMin: 570, safeMax: 650, duration: 7 },
+        ];
+        this.targetHarmony = this.challengePhases.reduce((sum, phase) => sum + phase.duration, 0);
         this.tachometer.setEbbStrength(0.8);
-        this.tachometer.setOperatingLimits(this.safeMax, this.redlineRpm);
         this.autoFloodTimer = 14.0;
       } else {
-        this.safeMin = 450;
-        this.safeMax = 750;
-        this.targetHarmony = 12.0;
+        this.challengePhases = [
+          { name: 'Network Calibration', safeMin: 450, safeMax: 750, duration: 12 },
+        ];
+        this.targetHarmony = this.challengePhases[0].duration;
         this.tachometer.setEbbStrength(0.55);
-        this.tachometer.setOperatingLimits(this.safeMax, this.redlineRpm);
       }
       this.reset();
     }
@@ -61,6 +70,14 @@
       this.elapsed = 0;
       this.inSafeBand = false;
       this.inRedline = false;
+      this.challengeIndex = 0;
+      this.challengeElapsed = 0;
+      const challenge = this.challengePhases[this.challengeIndex];
+      this.challengeName = challenge.name;
+      this.challengeDuration = challenge.duration;
+      this.safeMin = challenge.safeMin;
+      this.safeMax = challenge.safeMax;
+      this.tachometer.setOperatingLimits(this.safeMax, this.redlineRpm);
 
       this.tachometer.setNodeTargetRpm(0, 320);
       this.tachometer.setNodeTargetRpm(1, 280);
@@ -90,6 +107,20 @@
 
       if (this.inSafeBand) {
         this.harmonyTime = clamp(this.harmonyTime + dt, 0, this.targetHarmony);
+        this.challengeElapsed = clamp(this.challengeElapsed + dt, 0, this.challengeDuration);
+        if (this.challengeElapsed >= this.challengeDuration) {
+          const nextChallenge = this.challengePhases[this.challengeIndex + 1];
+          if (nextChallenge) {
+            this.challengeIndex++;
+            this.challengeElapsed = 0;
+            this.challengeName = nextChallenge.name;
+            this.challengeDuration = nextChallenge.duration;
+            this.safeMin = nextChallenge.safeMin;
+            this.safeMax = nextChallenge.safeMax;
+            this.tachometer.setOperatingLimits(this.safeMax, this.redlineRpm);
+            this.scene.triggerStrike(0.7);
+          }
+        }
         if (this.harmonyTime >= this.targetHarmony) {
           this.status = 'won';
           if (this.stageNumber === 1) {
@@ -102,6 +133,7 @@
         // The unlock requirement is continuous: any node leaving the safe
         // operating band resets the network's accumulated harmony time.
         this.harmonyTime = 0;
+        this.challengeElapsed = 0;
       }
 
       if (this.stageNumber === 2) {
@@ -143,6 +175,11 @@
         totalNodes: this.totalNodes || 6,
         pressure: this.pressure || 0,
         elapsed: this.elapsed,
+        challengeName: this.challengeName,
+        challengeIndex: this.challengeIndex,
+        challengeElapsed: this.challengeElapsed,
+        challengeDuration: this.challengeDuration,
+        challengeCount: this.challengePhases.length,
       };
     }
   }
