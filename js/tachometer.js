@@ -32,6 +32,8 @@
           px: 0,
           py: 0,
           r: 42,
+          angle: 0,
+          angularVel: 0,
         },
         {
           id: 'B',
@@ -46,6 +48,8 @@
           px: 0,
           py: 0,
           r: 42,
+          angle: 0.4,
+          angularVel: 0,
         },
       ];
 
@@ -154,11 +158,16 @@
         b.rpm *= keep;
       }
 
-      // Damped spring physics for each needle
+      // Damped spring physics for each needle + flywheel rotation
       for (const n of this.nodes) {
         const accel = 110 * (n.rpm - n.needleRpm) - 14 * n.needleVel;
         n.needleVel += accel * dt;
         n.needleRpm = clamp(n.needleRpm + n.needleVel * dt, 0, this.maxRpm * 1.05);
+
+        // True angular velocity in rad/s: (RPM * 2π) / 60
+        n.angularVel = (n.rpm * Math.PI * 2) / 60;
+        // Visual rotation scaled slightly so spokes remain readable at high RPM
+        n.angle = (n.angle + n.angularVel * 0.22 * dt) % (Math.PI * 2);
       }
 
       // Ambient conduit pulses proportional to combined speed
@@ -276,6 +285,9 @@
         ctx.fill();
       }
 
+      // Cast-iron & tarnished brass rotating flywheel behind the dial
+      this.renderFlywheel(ctx, n, norm, col);
+
       // Cast-iron & tarnished brass circular dial housing
       const rimGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
       rimGrad.addColorStop(0, '#2a1c22');
@@ -337,13 +349,57 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(`${Math.round(n.rpm)}`, 0, r * 0.44);
 
-      // Node label placard below dial
-      ctx.fillStyle = 'rgba(232, 220, 200, 0.76)';
+      // Node label placard + live rotation speed (RPM & rad/s) below flywheel
+      ctx.fillStyle = 'rgba(232, 220, 200, 0.78)';
       ctx.font = `700 ${Math.max(8, Math.round(r * 0.19))}px "Courier New", Courier, monospace`;
-      ctx.fillText(n.label, 0, r + 11);
+      ctx.fillText(n.label, 0, r * 1.38 + 10);
+
+      ctx.fillStyle = norm > 0.75 ? '#ff8a75' : 'rgba(212, 172, 108, 0.9)';
+      ctx.font = `700 ${Math.max(8, Math.round(r * 0.18))}px "Courier New", Courier, monospace`;
+      ctx.fillText(`${Math.round(n.rpm)} RPM · ${n.angularVel.toFixed(1)} rad/s`, 0, r * 1.38 + 22);
 
       ctx.restore();
       void elapsed;
+    }
+
+    renderFlywheel(ctx, n, norm, col) {
+      const fwR = n.r * 1.32;
+      ctx.save();
+      ctx.rotate(n.angle);
+
+      // Outer toothed cast-iron flywheel rim
+      ctx.strokeStyle = '#1b1218';
+      ctx.lineWidth = Math.max(5, n.r * 0.16);
+      ctx.beginPath();
+      ctx.arc(0, 0, fwR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Tarnished brass rim highlight
+      ctx.strokeStyle = rgba(col[0], col[1], col[2], 0.42 + norm * 0.35);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, fwR + n.r * 0.06, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 6 rotating spokes + rim rivets
+      const spokes = 6;
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2;
+        ctx.strokeStyle = '#2c1e24';
+        ctx.lineWidth = Math.max(3, n.r * 0.09);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * fwR, Math.sin(a) * fwR);
+        ctx.stroke();
+
+        // Brass rivet on flywheel rim
+        ctx.fillStyle = '#b68c4c';
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * fwR, Math.sin(a) * fwR, Math.max(1.8, n.r * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
   }
 
