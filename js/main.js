@@ -21,6 +21,7 @@
 
   const objHud = document.getElementById('objective-hud');
   const objTimer = document.getElementById('obj-timer');
+  const objSafeBand = document.getElementById('obj-safe-band');
   const objHarmonyFill = document.getElementById('obj-harmony-fill');
   const redlineAlert = document.getElementById('redline-alert');
   const redlineFill = document.getElementById('redline-fill');
@@ -43,6 +44,9 @@
 
   function syncLevelHud() {
     const ls = level.getState();
+    if (objSafeBand) {
+      objSafeBand.textContent = `SAFE BAND: ${ls.safeMin}–${ls.safeMax} RPM`;
+    }
     if (objTimer) objTimer.textContent = `${ls.nodesInSafe}/${ls.totalNodes} · ${ls.harmonyTime.toFixed(1)}s/${ls.targetHarmony.toFixed(0)}s · P:${Math.round(ls.pressure * 100)}%`;
     if (objHarmonyFill) objHarmonyFill.style.width = `${(ls.harmonyPct * 100).toFixed(1)}%`;
     if (objHud) {
@@ -53,7 +57,7 @@
       const alert = nodeAlerts[index];
       if (!alert || !alert.light || !alert.text) return;
       const critical = node.rpm >= 900;
-      const warning = node.rpm >= 750 && node.rpm < 900;
+      const warning = node.rpm >= ls.safeMax && node.rpm < 900;
       alert.light.classList.toggle('warning', warning);
       alert.light.classList.toggle('critical', critical);
       alert.text.textContent = critical
@@ -72,7 +76,11 @@
       if (ls.status === 'won') {
         if (outcomeKicker) outcomeKicker.textContent = `STAGE 0${ls.stageNumber} COMPLETE`;
         if (outcomeTitle) outcomeTitle.textContent = ls.stageNumber === 2 ? 'Master of the Tides' : 'Harmonic Equilibrium';
-        if (outcomeDesc) outcomeDesc.textContent = `Both flywheels held steady in the safe band (${ls.elapsed.toFixed(1)}s total).`;
+        if (outcomeDesc) {
+          outcomeDesc.textContent = stageNetworkComplete(ls)
+            ? `All ${ls.totalNodes} mechanical nodes held steady within the safe band (${ls.elapsed.toFixed(1)}s total).`
+            : 'The mechanical network did not remain within safe operating limits.';
+        }
         if (retryBtn) retryBtn.textContent = 'Play Again';
         if (nextLevelBtn) nextLevelBtn.hidden = ls.stageNumber !== 1;
         if (envSelect && ls.unlockedStage2) {
@@ -90,6 +98,12 @@
         if (nextLevelBtn) nextLevelBtn.hidden = true;
       }
     }
+  }
+
+  function stageNetworkComplete(levelState) {
+    return levelState.status === 'won'
+      && levelState.nodesInSafe === levelState.totalNodes
+      && levelState.harmonyTime >= levelState.targetHarmony;
   }
 
   if (retryBtn) {

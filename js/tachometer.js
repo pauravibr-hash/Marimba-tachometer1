@@ -16,6 +16,8 @@
       this.maxRpm = 1200;
       this.coupling = 0.65; // 0..1 how strongly Node A & Node B transfer speed
       this.decayRate = 0.14; // 0..0.6 RPM bleed per second when not driven
+      this.warningRpm = 750;
+      this.redlineRpm = 900;
       this.ebbStrength = 0.55; // 0..1 strength of ebb currents
       this.ebbCurrent = 0; // -1..+1 current direction & intensity
       this.direction = 1; // +1 CW, -1 CCW
@@ -171,6 +173,11 @@
 
     setPressure(value) {
       this.pressure = clamp(value, 0, 1);
+    }
+
+    setOperatingLimits(warningRpm, redlineRpm = 900) {
+      this.warningRpm = clamp(warningRpm, 0, this.maxRpm);
+      this.redlineRpm = clamp(redlineRpm, this.warningRpm, this.maxRpm);
     }
 
     triggerFlood(duration = 3.5) {
@@ -468,8 +475,8 @@
       const needleNorm = clamp(n.needleRpm / this.maxRpm, 0, 1.05);
       const r = n.r;
       const col = mixColor([194, 148, 78], [238, 66, 52], Math.max(norm, tension * 0.45));
-      const warning = n.rpm >= 750 && n.rpm < 900;
-      const critical = n.rpm >= 900;
+      const warning = n.rpm >= this.warningRpm && n.rpm < this.redlineRpm;
+      const critical = n.rpm >= this.redlineRpm;
 
       ctx.save();
       ctx.translate(n.px, n.py);

@@ -42,12 +42,14 @@
         this.safeMax = 720;
         this.targetHarmony = 15.0;
         this.tachometer.setEbbStrength(0.8);
+        this.tachometer.setOperatingLimits(this.safeMax, this.redlineRpm);
         this.autoFloodTimer = 14.0;
       } else {
         this.safeMin = 450;
         this.safeMax = 750;
         this.targetHarmony = 12.0;
         this.tachometer.setEbbStrength(0.55);
+        this.tachometer.setOperatingLimits(this.safeMax, this.redlineRpm);
       }
       this.reset();
     }
@@ -78,7 +80,7 @@
 
       for (const n of nodes) {
         if (n.rpm >= this.safeMin && n.rpm <= this.safeMax) safeCount++;
-        if (n.rpm > this.redlineRpm) anyRedline = true;
+        if (n.rpm >= this.redlineRpm) anyRedline = true;
       }
 
       this.nodesInSafe = safeCount;
@@ -96,6 +98,10 @@
           this.scene.triggerStrike(1.2);
           return;
         }
+      } else {
+        // The unlock requirement is continuous: any node leaving the safe
+        // operating band resets the network's accumulated harmony time.
+        this.harmonyTime = 0;
       }
 
       if (this.stageNumber === 2) {
