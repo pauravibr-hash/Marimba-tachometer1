@@ -32,6 +32,7 @@
       this.elapsed = 0;
       this.inSafeBand = false;
       this.inRedline = false;
+      this.pressure = 0; // 0..1 ramps up over time
     }
 
     configureStage(stageNum) {
@@ -67,6 +68,10 @@
       if (this.status !== 'playing') return;
 
       this.elapsed += dt;
+      this.pressure = clamp(this.elapsed / 45, 0, 1);
+      if (this.tachometer.setPressure) {
+        this.tachometer.setPressure(this.pressure);
+      }
       const nodes = this.tachometer.nodes;
       let safeCount = 0;
       let anyRedline = false;
@@ -129,7 +134,8 @@
         stageNumber: this.stageNumber,
         unlockedStage2: this.unlockedStage2,
         nodesInSafe: this.nodesInSafe || 0,
-        totalNodes: this.totalNodes || 4,
+        totalNodes: this.totalNodes || 6,
+        pressure: this.pressure || 0,
         elapsed: this.elapsed,
       };
     }

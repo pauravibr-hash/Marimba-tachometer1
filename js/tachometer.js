@@ -24,6 +24,7 @@
       this.tideWarning = 0; // 0..1 pre-reversal warning intensity
       this.nextDirection = 1;
       this.interferenceLevel = 0; // 0..1 irregular interference affecting control timing
+      this.pressure = 0; // 0..1 increasing pressure over time
       this.onTideWarningCallback = null;
       this._warningFiredForDir = null;
       this.syncDread = true;
@@ -168,6 +169,10 @@
       this.interferenceLevel = clamp(value, 0, 1);
     }
 
+    setPressure(value) {
+      this.pressure = clamp(value, 0, 1);
+    }
+
     triggerFlood(duration = 3.5) {
       this.floodDuration = Math.max(0.5, duration);
       this.floodTimer = this.floodDuration;
@@ -263,8 +268,8 @@
         this.ebbCurrent = clamp(wave * this.ebbStrength, -1, 1);
         this.direction = this.ebbCurrent >= -0.05 ? 1 : -1;
 
-        // Ebb current pushes/pulls flywheel RPM
-        const ebbForce = this.ebbCurrent * 110 * dt;
+        // Ebb current pushes/pulls flywheel RPM (amplified by rising pressure)
+        const ebbForce = this.ebbCurrent * (110 + this.pressure * 75) * dt;
         a.rpm = clamp(a.rpm + ebbForce, 0, this.maxRpm);
         b.rpm = clamp(b.rpm + ebbForce * 0.85, 0, this.maxRpm);
 
@@ -309,11 +314,12 @@
         }
       }
 
-      // Natural decay / drag
+      // Natural decay / drag (amplified by rising pressure)
       if (this.decayRate > 0.001) {
-        const keep = Math.exp(-this.decayRate * dt);
-        a.rpm *= keep;
-        b.rpm *= keep;
+        const keep = Math.exp(-this.decayRate * (1 + this.pressure * 0.8) * dt);
+        for (const n of this.nodes) {
+          n.rpm *= keep;
+        }
       }
 
       // Damped spring physics for each needle + flywheel rotation (slowed/jittered by interference)
