@@ -5,9 +5,18 @@
   if (!canvas) return;
 
   const scene = new window.HorrorStage.HorrorAmphitheaterScene(canvas);
+  const audio = new window.HorrorStage.StageAudio();
   const tachometer = new window.HorrorStage.TachometerNetwork(scene);
   const level = new window.HorrorStage.IntroLevelManager(tachometer, scene);
   const player = new window.HorrorStage.HollowMarimbist(scene);
+
+  tachometer.onTideWarning((nextDir) => {
+    audio.playTideWarning(nextDir);
+  });
+
+  // Unlock Web Audio on first user interaction
+  window.addEventListener('pointerdown', () => audio.unlock(), { once: true, passive: true });
+  window.addEventListener('keydown', () => audio.unlock(), { once: true, passive: true });
 
   const objHud = document.getElementById('objective-hud');
   const objTimer = document.getElementById('obj-timer');

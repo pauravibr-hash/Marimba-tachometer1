@@ -21,6 +21,10 @@
       this.direction = 1; // +1 CW, -1 CCW
       this.floodTimer = 0; // >0 when a flood current surge is active
       this.floodDuration = 3.5;
+      this.tideWarning = 0; // 0..1 pre-reversal warning intensity
+      this.nextDirection = 1;
+      this.onTideWarningCallback = null;
+      this._warningFiredForDir = null;
       this.syncDread = true;
 
       this.nodes = [
@@ -77,6 +81,10 @@
       this.decayRate = clamp(value, 0, 0.6);
     }
 
+    onTideWarning(fn) {
+      this.onTideWarningCallback = typeof fn === 'function' ? fn : null;
+    }
+
     setEbbStrength(value) {
       this.ebbStrength = clamp(value, 0, 1);
     }
@@ -103,6 +111,8 @@
         ebbCurrent: this.ebbCurrent,
         direction: this.direction,
         floodActive: this.floodTimer > 0,
+        tideWarning: this.tideWarning,
+        nextDirection: this.nextDirection,
         combinedNorm: this.getCombinedNorm(),
       };
     }
@@ -178,9 +188,25 @@
         const ebbForce = this.ebbCurrent * 110 * dt;
         a.rpm = clamp(a.rpm + ebbForce, 0, this.maxRpm);
         b.rpm = clamp(b.rpm + ebbForce * 0.85, 0, this.maxRpm);
+
+        // Look ahead 1.8s to warn before tide reversal
+        const futureWave = Math.sin((elapsed + 1.8) * 0.45) * 0.7 + Math.sin((elapsed + 1.8) * 0.19) * 0.3;
+        const futureDir = (futureWave * this.ebbStrength) >= -0.05 ? 1 : -1;
+        if (futureDir !== this.direction) {
+          this.tideWarning = clamp(this.tideWarning + dt * 2.5, 0, 1);
+          this.nextDirection = futureDir;
+          if (this._warningFiredForDir !== futureDir) {
+            this._warningFiredForDir = futureDir;
+            if (this.onTideWarningCallback) this.onTideWarningCallback(futureDir);
+          }
+        } else {
+          this.tideWarning = Math.max(0, this.tideWarning - dt * 3);
+          this._warningFiredForDir = null;
+        }
       } else {
         this.ebbCurrent = 0;
         this.direction = 1;
+        this.tideWarning = 0;
       }
 
       // Update pixel positions locked to stage metrics
@@ -286,6 +312,23 @@
         ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.setLineDash([]);
+      }
+
+      // Pre-reversal visual warning pulse & banner above conduit
+      if (this.tideWarning > 0.05 && this.floodTimer <= 0) {
+        const pulse = 0.55 + 0.45 * Math.sin(elapsed * 14);
+        const warnAlpha = this.tideWarning * pulse;
+        ctx.strokeStyle = rgba(255, 198, 78, warnAlpha * 0.85);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16 + pulse * 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const nextTag = this.nextDirection >= 0 ? 'CW' : 'CCW';
+        ctx.fillStyle = rgba(255, 212, 112, clamp(warnAlpha + 0.25, 0, 1));
+        ctx.font = '700 9.5px "Courier New", Courier, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`⚠ TIDE REVERSAL → ${nextTag}`, cx, cy - 24);
       }
 
       // Ebb / Flood current indicator label above conduit midpoint
